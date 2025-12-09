@@ -1,9 +1,11 @@
 import React from 'react';
 import { usePlaybookView } from '../contexts/PlaybookViewContext';
+import { usePlaybookData } from '../contexts/PlaybookDataContext';
 import { IconButton } from './common/IconButton';
 
 export const Toolbelt: React.FC = () => {
   const { interactionMode, setInteractionMode } = usePlaybookView();
+  const { dispatch } = usePlaybookData();
 
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-8 flex justify-center z-50">
@@ -51,13 +53,19 @@ export const Toolbelt: React.FC = () => {
         <div className="w-px h-6 bg-[var(--cc-border-subtle)] mx-1" />
 
         <div className="flex items-center gap-1">
-           <IconButton disabled tooltip="Undo (Cmd+Z)">
+           <IconButton 
+             tooltip="Undo (Cmd+Z)"
+             onClick={() => dispatch({ type: 'UNDO' })}
+           >
              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
              </svg>
           </IconButton>
           
-           <IconButton disabled tooltip="Redo (Cmd+Shift+Z)">
+           <IconButton 
+             tooltip="Redo (Cmd+Shift+Z)"
+             onClick={() => dispatch({ type: 'REDO' })}
+           >
              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6" />
              </svg>

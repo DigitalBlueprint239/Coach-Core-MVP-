@@ -1,25 +1,20 @@
-export type FormationDefinition = {
+export type Side = "left" | "right" | "middle";
+export type ReferencePoint = "numbers" | "hash" | "ball";
+export type Stance = "on_los" | "off_los" | "backfield";
+export type FormationFamily = "doubles" | "trips" | "bunch" | "i_form" | "pro" | "ace" | "pistol" | "split_backs" | "empty";
+
+export interface AlignmentRule {
+  side: Side;
+  reference: ReferencePoint;
+  offsetYards: number;  // Horizontal distance from reference (Positive = Outside/Away from center)
+  depthYards: number;   // Distance from LOS (Positive = Backfield)
+  stance: Stance;
+}
+
+export interface FormationShell {
   id: string;
   name: string;
-  // relative spots, 0–1 for both axes (we'll map to field coords later)
-  basePositions: {
-    playerLabel: string;
-    x: number;
-    y: number;
-  }[];
-};
-
-export const baseFormations: FormationDefinition[] = [
-  {
-    id: "2x2-spread",
-    name: "2x2 Spread",
-    basePositions: [
-      { playerLabel: "X", x: 0.1, y: 0.2 },
-      { playerLabel: "Z", x: 0.9, y: 0.2 },
-      { playerLabel: "H", x: 0.3, y: 0.4 },
-      { playerLabel: "Y", x: 0.7, y: 0.4 },
-      { playerLabel: "RB", x: 0.5, y: 0.6 },
-      { playerLabel: "QB", x: 0.5, y: 0.7 }
-    ]
-  }
-];
+  family: FormationFamily;
+  personnel: string; // "11", "21", "20", "10"
+  alignmentRules: Record<string, AlignmentRule>; // Key is Player Label (X, Z, QB, LT, etc.)
+}

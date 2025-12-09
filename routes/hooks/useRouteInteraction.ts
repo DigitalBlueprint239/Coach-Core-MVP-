@@ -19,6 +19,7 @@ export function useRouteInteraction({
     if (interactionMode !== 'drawRoute') return;
     
     setActivePlayerId(playerId);
+    // Anchor the first point exactly to the player's start position
     setPoints([
       {
         id: "p0",

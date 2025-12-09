@@ -9,6 +9,10 @@ export const InstallListPanel: React.FC = () => {
     dispatch({ type: 'SET_ACTIVE_PLAY', payload: { playId } });
   };
 
+  const handleNewPlay = () => {
+    dispatch({ type: 'ADD_PLAY' });
+  };
+
   return (
     <div className="flex flex-col h-full bg-[var(--cc-surface-2)] border-r border-[var(--cc-border-subtle)] w-[280px] flex-shrink-0 z-10">
       <div className="p-4 border-b border-[var(--cc-border-subtle)] h-[60px] flex items-center">
@@ -50,7 +54,7 @@ export const InstallListPanel: React.FC = () => {
         <Button 
           variant="primary" 
           className="w-full"
-          disabled // Disabled for initial shell implementation
+          onClick={handleNewPlay}
         >
           + New Play
         </Button>

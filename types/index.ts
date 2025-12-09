@@ -9,7 +9,6 @@ export type RoutePointId = string;
 export type RoutePoint = {
   id: RoutePointId;
   position: Position;
-  // future: tag for break type, depth, etc.
 };
 
 export type Route = {
@@ -19,11 +18,23 @@ export type Route = {
   label?: string;
 };
 
+// Comprehensive union of all possible roles used in Formation Brain
+export type PlayerRole =
+  | 'X' | 'Z' | 'Y' | 'H' | 'S' | 'W'  // Receivers/Slots
+  | 'Q' | 'QB'                         // Quarterback (aliased)
+  | 'R' | 'RB' | 'F' | 'FB'            // Backs
+  | 'LT' | 'LG' | 'C' | 'RG' | 'RT';   // Line
+
 export type Player = {
   id: PlayerId;
-  label: string;        // e.g. "X", "Y", "RB"
+  label: string;        // Display label (e.g. "X", "Y")
+  role: PlayerRole;     // Semantic role for logic
   position: Position;
   side: "offense" | "defense";
+  onLine: boolean;      // Is the player on the Line of Scrimmage?
+  isEligible: boolean;  // Is the player an eligible receiver?
+  number?: string;      // Jersey Number
+  color?: string;       // Optional override
 };
 
 export type Play = {
@@ -32,6 +43,9 @@ export type Play = {
   formationId: string;
   players: Player[];
   routes: Route[];
+  lineOfScrimmageY: number;
+  hashPosition: 'left' | 'middle' | 'right';
+  yardLine: number;
 };
 
 export type PlaybookState = {

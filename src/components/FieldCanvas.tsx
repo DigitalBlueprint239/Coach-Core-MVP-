@@ -116,33 +116,20 @@ export const FieldCanvas: React.FC = () => {
   // LOS Y position relative to our view window
   const losY = ((activePlay.yardLine || 25) - startYardLine) * pixelsPerYard;
 
-  // Player position mapper: The service returns 0-1 relative coords? Or pixel coords?
-  // The service currently returns pixel coords based on 1000x600.
-  // We need to ensure consistency. 
-  // For MVP Step 5: "11 players auto-placed using simple formation logic".
-  // The PlaybookDataContext initializes with 1000x600.
-  // Ideally, we should normalize player positions to "Yards" logic, but for this specific step 
-  // where we just need to render "Base 2x2", I will rely on the existing pixel data but 
-  // maybe scale it if the responsive window is vastly different.
-  // Actually, Konva can scale the Layer.
-  // Let's keep 1:1 for now to prevent breaking existing formation logic in this step.
-  // But wait, the lines are drawn dynamically based on size, players are static pixels?
-  // That will look broken on resize.
-  // Correct approach: Transform player coordinates (pixels) to Field Coordinates (Yards), then render.
-  // Since `activePlay.players` have stored `.position` in pixels (based on 1000x600 init),
-  // we will map them on the fly for the `PlayerLayer`.
-  // To avoid huge refactor of `PlayerLayer`, we will pass a scaled set of players or use a scale transform on the layer.
-  // Simple hack for MVP: Scale Layer based on currentWidth / 1000.
+  // Scale ratio: We map the logical "1000px" wide field to the actual screen width
   const scaleRatio = size.width / 1000;
 
   const handlePlayerMove = (playerId: string, x: number, y: number) => {
-    // When moving, we get current stage pixels. Need to save as "base" pixels (1000w).
+    // FIX: The Layer is scaled by `scaleRatio`.
+    // Konva's `e.target.x()` returns the LOCAL coordinate within that scaled layer.
+    // This means `x` and `y` are ALREADY in the 1000x600 logical coordinate space.
+    // We do NOT need to divide by scaleRatio again.
     dispatch({
       type: "MOVE_PLAYER",
       payload: {
         playId: activePlay.id,
         playerId,
-        position: { x: x / scaleRatio, y: y / scaleRatio },
+        position: { x, y }, 
       },
     });
   };

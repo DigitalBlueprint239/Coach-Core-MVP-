@@ -18,14 +18,14 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="flex w-screen h-screen bg-[var(--cc-surface-1)] text-[var(--cc-text-primary)] overflow-hidden">
-      {/* Left Rail: Install / Play List */}
+      {/* Left Rail: Install Library */}
       <InstallListPanel />
 
-      {/* Center Stage: Field & Tools */}
-      <main className="flex-1 relative flex flex-col h-full overflow-hidden">
+      {/* Center Stage: Field & Interaction Toolbelt */}
+      <div className="flex-1 relative flex flex-col h-full overflow-hidden bg-[#1e3a10]">
         <FieldCanvas />
         <Toolbelt />
-      </main>
+      </div>
 
       {/* Right Rail: Inspector */}
       <InspectorPanel />

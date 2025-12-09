@@ -29,13 +29,38 @@ export function movePlayerInPlay(
   playerId: PlayerId,
   newPosition: Position
 ): Play {
-  // When a player moves, we might want to update the start point of their route?
-  // For MVP, we'll leave the route anchored where it was drawn, or we could shift it.
-  // We'll keep it simple: just move the player.
+  const oldPlayer = play.players.find(p => p.id === playerId);
+  if (!oldPlayer) return play;
+
+  // Calculate movement delta
+  const deltaX = newPosition.x - oldPlayer.position.x;
+  const deltaY = newPosition.y - oldPlayer.position.y;
+
+  // Update Player Position
+  const updatedPlayers = play.players.map((p) =>
+    p.id === playerId ? { ...p, position: newPosition } : p
+  );
+
+  // Smart feature: Move the attached route along with the player
+  const updatedRoutes = play.routes.map((r) => {
+    if (r.playerId === playerId) {
+      return {
+        ...r,
+        points: r.points.map((pt) => ({
+          ...pt,
+          position: {
+            x: pt.position.x + deltaX,
+            y: pt.position.y + deltaY
+          }
+        }))
+      };
+    }
+    return r;
+  });
+
   return {
     ...play,
-    players: play.players.map((p) =>
-      p.id === playerId ? { ...p, position: newPosition } : p
-    ),
+    players: updatedPlayers,
+    routes: updatedRoutes,
   };
 }

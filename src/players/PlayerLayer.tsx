@@ -19,13 +19,17 @@ type PlayerLayerProps = {
 
 export const PlayerLayer: React.FC<PlayerLayerProps> = React.memo(
   ({ players, onPlayerMove, onStartRouteForPlayer }) => {
-    const { interactionMode, selectedPlayerId, setSelectedPlayerId } = usePlaybookView();
+    const { interactionMode, selectedPlayerId, setSelectedPlayerId, showDefensePlayers } = usePlaybookView();
 
     return (
       <>
         {players.map((player) => {
           const isSelected = selectedPlayerId === player.id;
           const isOffense = player.side === 'offense';
+          
+          // Visibility check
+          if (!isOffense && !showDefensePlayers) return null;
+
           const baseColor = isOffense ? COLOR_OFFENSE : COLOR_DEFENSE;
           const textColor = isOffense ? COLOR_TEXT_OFFENSE : COLOR_TEXT_DEFENSE;
           
