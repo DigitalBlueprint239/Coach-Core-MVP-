@@ -1,3 +1,8 @@
+/**
+ * @deprecated REPLACED BY src/features/smartPlaybook/components/SmartToolbar.tsx
+ * Do not make new changes here. Logic has been ported to the V2 toolbar.
+ */
+
 import React from 'react';
 import { usePlaybookView } from '../contexts/PlaybookViewContext';
 import { usePlaybookData } from '../contexts/PlaybookDataContext';
@@ -5,7 +10,10 @@ import { IconButton } from './common/IconButton';
 
 export const Toolbelt: React.FC = () => {
   const { interactionMode, setInteractionMode } = usePlaybookView();
-  const { dispatch } = usePlaybookData();
+  const { state, dispatch } = usePlaybookData();
+
+  const canUndo = state.history.length > 0;
+  const canRedo = state.future.length > 0;
 
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-8 flex justify-center z-50">
@@ -14,6 +22,7 @@ export const Toolbelt: React.FC = () => {
         style={{ width: '400px', height: '52px' }}
       >
         
+        {/* Main Tools */}
         <div className="flex items-center gap-1">
           <IconButton
             active={interactionMode === 'select'}
@@ -50,10 +59,13 @@ export const Toolbelt: React.FC = () => {
           </IconButton>
         </div>
 
+        {/* Separator */}
         <div className="w-px h-6 bg-[var(--cc-border-subtle)] mx-1" />
 
+        {/* Actions */}
         <div className="flex items-center gap-1">
            <IconButton 
+             disabled={!canUndo}
              tooltip="Undo (Cmd+Z)"
              onClick={() => dispatch({ type: 'UNDO' })}
            >
@@ -63,6 +75,7 @@ export const Toolbelt: React.FC = () => {
           </IconButton>
           
            <IconButton 
+             disabled={!canRedo}
              tooltip="Redo (Cmd+Shift+Z)"
              onClick={() => dispatch({ type: 'REDO' })}
            >

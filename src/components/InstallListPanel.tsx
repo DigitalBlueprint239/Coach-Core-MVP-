@@ -17,7 +17,7 @@ export const InstallListPanel: React.FC = () => {
     <div className="flex flex-col h-full bg-[var(--cc-surface-2)] border-r border-[var(--cc-border-subtle)] w-[280px] flex-shrink-0 z-10">
       <div className="p-4 border-b border-[var(--cc-border-subtle)] h-[60px] flex items-center">
         <div>
-          <h1 className="text-lg font-bold text-[var(--cc-brand-primary)] tracking-tight leading-none">Coach Core</h1>
+          <h1 className="text-lg font-bold text-[var(--cc-brand-primary)] tracking-tight leading-none">Coach Core – DEV MODE TEST</h1>
           <p className="text-[10px] text-[var(--cc-text-secondary)] mt-0.5 font-medium tracking-wider">SMART PLAYBOOK MVP</p>
         </div>
       </div>

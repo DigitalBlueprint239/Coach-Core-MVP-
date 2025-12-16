@@ -1,5 +1,5 @@
 {
-  "name": "coach-core(mvp)",
+  "name": "coach-core-–-dev-mode-test",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -12,7 +12,9 @@
     "react-dom": "^19.2.1",
     "react": "^19.2.1",
     "konva": "9.3.16",
-    "react-konva": "^19.2.1"
+    "react-konva": "^19.2.1",
+    "pixi.js": "7.3.2",
+    "gsap": "^3.14.1"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",

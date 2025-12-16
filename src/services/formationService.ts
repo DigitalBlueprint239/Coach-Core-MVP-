@@ -1,11 +1,9 @@
-
 import { FormationShell, AlignmentRule } from '../types/formations';
 import { Player, Play, PlayerRole } from '../types';
 import { formationCatalog } from './formationCatalog';
 import {
   legalizeFormation,
   sanitizeCoordinates,
-  validateFormation,
 } from './formationRules';
 import { featureFlags } from '../config/featureFlags';
 import { loadOffensiveEngineData } from '../engine/offense/engine';
@@ -17,6 +15,53 @@ const HASH_OFFSET_YARDS = 17.78;
 const NUMBERS_OFFSET_YARDS = 9;  // From Sideline
 
 export const DEFAULT_LOS_RELATIVE_Y = 0.6; 
+
+// --- DEFENSE GENERATION ---
+
+export function generateStandardDefense(
+  fieldWidth: number,
+  fieldHeight: number,
+  lineOfScrimmageY: number
+): Player[] {
+    // 4-2-5 Nickel default
+    const pixelsPerYard = fieldWidth / FIELD_WIDTH_YARDS;
+    const centerX = fieldWidth / 2;
+    // Defense aligns "above" the LOS (smaller Y value)
+    const los = lineOfScrimmageY;
+
+    // Helper for Y depth (upwards/negative relative to LOS for defense)
+    const depth = (yds: number) => los - (yds * pixelsPerYard);
+    
+    // Helper for X offset (from center)
+    const offsetX = (yds: number) => centerX + (yds * pixelsPerYard);
+
+    return [
+        // DL
+        { label: 'DE', role: 'DL', position: { x: offsetX(-4), y: depth(1) } },
+        { label: 'DT', role: 'DL', position: { x: offsetX(-1), y: depth(1) } },
+        { label: 'DT', role: 'DL', position: { x: offsetX(1), y: depth(1) } },
+        { label: 'DE', role: 'DL', position: { x: offsetX(4), y: depth(1) } },
+        
+        // LB
+        { label: 'W', role: 'LB', position: { x: offsetX(-4.5), y: depth(5) } }, // Will
+        { label: 'M', role: 'LB', position: { x: offsetX(0), y: depth(5) } },   // Mike
+        { label: 'S', role: 'LB', position: { x: offsetX(4.5), y: depth(5) } },  // Sam (Nickel)
+
+        // DB
+        { label: 'CB', role: 'DB', position: { x: offsetX(-18), y: depth(6) } },
+        { label: 'FS', role: 'DB', position: { x: offsetX(-6), y: depth(12) } },
+        { label: 'SS', role: 'DB', position: { x: offsetX(6), y: depth(10) } },
+        { label: 'CB', role: 'DB', position: { x: offsetX(18), y: depth(6) } },
+    ].map(p => ({
+        id: `def-${p.label}-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+        label: p.label,
+        role: p.role as PlayerRole,
+        side: 'defense',
+        position: p.position,
+        onLine: false,
+        isEligible: false
+    }));
+}
 
 // --- ENGINE INTEGRATION HELPERS ---
 
@@ -32,13 +77,9 @@ function adaptEngineFormationToShell(engineFormation: Formation): FormationShell
   };
 
   // 1. Adapt Receivers/Backs
-  // Engine uses "splits from tackle" or general lists. We need to map to specific X/Y/Z logic
-  // This is a simplified v1 mapper.
   
   // Left Side
   engineFormation.alignment.left_side.forEach((label, idx) => {
-     // Approx logic: If it's a WR, give it a split from the spacing array
-     // If spacing array is shorter than players, reuse last or default
      const splitFromTackle = engineFormation.spacing.wr_splits[idx] || 5;
      // Convert Tackle-relative to Ball-relative (Tackle is ~2.4y from ball)
      const offset = 2.4 + splitFromTackle;
@@ -53,14 +94,12 @@ function adaptEngineFormationToShell(engineFormation: Formation): FormationShell
   });
 
   // Right Side
+  // Calculate offset index start for right side based on how many were on the left
+  const leftCount = engineFormation.alignment.left_side.length;
+  
   engineFormation.alignment.right_side.forEach((label, idx) => {
-     // Use the next available splits. 
-     // v1 Hack: Continue indexing into wr_splits from where left side left off? 
-     // Or does wr_splits apply to each side? The prompt schema implies a single list. 
-     // We will assume the list covers all WRs L->R or just iterate safe.
-     // Let's assume the list is distinct per player for v1 safety.
-     const splitIndex = engineFormation.alignment.left_side.length + idx;
-     const splitFromTackle = engineFormation.spacing.wr_splits[splitIndex] || 5;
+     // Safely index into wr_splits, falling back to a default if array is short
+     const splitFromTackle = engineFormation.spacing.wr_splits[leftCount + idx] || 5;
      const offset = 2.4 + splitFromTackle;
      
      alignmentRules[label] = {
@@ -68,14 +107,14 @@ function adaptEngineFormationToShell(engineFormation: Formation): FormationShell
        reference: 'ball',
        offsetYards: offset,
        depthYards: label === 'Z' || label === 'H' ? 1 : 0,
-       stance: label === 'X' || label === 'Y' ? 'on_los' : 'off_los' // Y usually on
+       stance: label === 'X' || label === 'Y' ? 'on_los' : 'off_los' 
      };
   });
 
   // Backfield
   engineFormation.alignment.backfield.forEach((label) => {
     alignmentRules[label] = {
-      side: 'middle', // Simplification, usually offset
+      side: 'middle', 
       reference: 'ball',
       offsetYards: 0,
       depthYards: engineFormation.spacing.rb_depth,
@@ -95,7 +134,8 @@ function adaptEngineFormationToShell(engineFormation: Formation): FormationShell
   return {
     id: engineFormation.formation_id,
     name: engineFormation.formation_name,
-    family: 'spread', // Generic for engine fallback
+    family: 'doubles', // Generic for engine fallback
+    category: 'spread', // Default engine formations to Spread
     personnel: engineFormation.personnel,
     alignmentRules
   };
@@ -238,13 +278,18 @@ export function createPlayFromFormation(
   const formation = getFormationById(formationId) || formationCatalog[0];
   
   const lineOfScrimmageY = fieldHeight * DEFAULT_LOS_RELATIVE_Y;
-  const players = alignPlayersForFormation(formation, fieldWidth, fieldHeight, lineOfScrimmageY, 'middle');
+  
+  // 1. Generate Offense
+  const offense = alignPlayersForFormation(formation, fieldWidth, fieldHeight, lineOfScrimmageY, 'middle');
+  
+  // 2. Generate Default Defense
+  const defense = generateStandardDefense(fieldWidth, fieldHeight, lineOfScrimmageY);
 
   return {
     id: `play-${formationId}-${Date.now()}`,
     name: name === "New Play" ? formation.name : name,
     formationId: formation.id,
-    players,
+    players: [...offense, ...defense],
     routes: [],
     lineOfScrimmageY,
     hashPosition: 'middle',

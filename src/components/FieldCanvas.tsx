@@ -1,5 +1,12 @@
+
+/**
+ * @deprecated REPLACED BY src/features/smartPlaybook/canvas/PixiFieldCanvas.tsx
+ * This component uses Konva and is being phased out in favor of the PixiJS engine.
+ * Do not make new changes here.
+ */
+
 import React, { useEffect, useRef, useState, useMemo } from "react";
-import { Stage, Layer, Rect, Line, Text, Group } from "react-konva";
+import { Stage, Layer, Rect, Line, Text } from "react-konva";
 import { usePlaybookData } from "../contexts/PlaybookDataContext";
 import { usePlaybookView } from "../contexts/PlaybookViewContext";
 import { PlayerLayer } from "../players/PlayerLayer";
@@ -10,9 +17,6 @@ import { useRouteInteraction } from "../routes/hooks/useRouteInteraction";
 // Configuration for HS Field
 const FIELD_WIDTH_YARDS = 53.33;
 const VIEWABLE_DEPTH_YARDS = 30; // How many yards deep we show in the view
-const YARD_LINES_INTERVAL = 5;
-
-// Color constants
 const FIELD_GREEN_DARK = "#2D5016";
 const FIELD_GREEN_LIGHT = "#3A6320";
 const LINE_COLOR = "rgba(255,255,255,0.4)";
@@ -123,7 +127,7 @@ export const FieldCanvas: React.FC = () => {
     // FIX: The Layer is scaled by `scaleRatio`.
     // Konva's `e.target.x()` returns the LOCAL coordinate within that scaled layer.
     // This means `x` and `y` are ALREADY in the 1000x600 logical coordinate space.
-    // We do NOT need to divide by scaleRatio again.
+    // We DO NOT need to divide by scaleRatio again.
     dispatch({
       type: "MOVE_PLAYER",
       payload: {
@@ -135,9 +139,9 @@ export const FieldCanvas: React.FC = () => {
   };
 
   return (
-    <div ref={containerRef} className="w-full h-full bg-[#1e3a10] relative overflow-hidden">
+    <div ref={containerRef} className="w-full h-full bg-[#1e3a10] relative overflow-hidden select-none">
       <Stage width={size.width} height={size.height}>
-        {/* Field Layer - drawn dynamically based on real size */}
+        {/* Field Layer - drawn dynamically based on real screen pixels */}
         <Layer>
           <Rect
             x={0}
@@ -145,7 +149,7 @@ export const FieldCanvas: React.FC = () => {
             width={size.width}
             height={size.height}
             fillLinearGradientStartPoint={{ x: 0, y: 0 }}
-            fillLinearGradientEndPoint={{ x: size.width, y: 0 }} // Horizontal gradient (Sideline to Sideline)
+            fillLinearGradientEndPoint={{ x: size.width, y: 0 }}
             fillLinearGradientColorStops={[0, FIELD_GREEN_DARK, 0.5, FIELD_GREEN_LIGHT, 1, FIELD_GREEN_DARK]}
           />
 
@@ -167,7 +171,7 @@ export const FieldCanvas: React.FC = () => {
                y={n.y} 
                text={n.text} 
                fill={NUMBER_COLOR} 
-               fontSize={40 * (size.width/1000)} // Scale font
+               fontSize={40 * (size.width/1000)} // Scale font visually
                fontFamily="Impact, sans-serif"
                rotation={n.rotation}
                align="center"
@@ -193,7 +197,7 @@ export const FieldCanvas: React.FC = () => {
           <RouteLayer
             routes={activePlay.routes}
             activeRoutePoints={points}
-            fieldSize={{ width: 1000, height: 600 / scaleRatio * scaleRatio }} // Pass logical size
+            fieldSize={{ width: 1000, height: 600 / scaleRatio * scaleRatio }} // Logical size
             onFieldClick={addPoint}
             onFieldDblClick={completeRoute}
           />

@@ -16,6 +16,7 @@ export type Route = {
   playerId: PlayerId;
   points: RoutePoint[];
   label?: string;
+  color?: string;
 };
 
 // Comprehensive union of all possible roles used in Formation Brain
@@ -23,7 +24,8 @@ export type PlayerRole =
   | 'X' | 'Z' | 'Y' | 'H' | 'S' | 'W'  // Receivers/Slots
   | 'Q' | 'QB'                         // Quarterback (aliased)
   | 'R' | 'RB' | 'F' | 'FB'            // Backs
-  | 'LT' | 'LG' | 'C' | 'RG' | 'RT';   // Line
+  | 'LT' | 'LG' | 'C' | 'RG' | 'RT'    // Line
+  | 'DL' | 'LB' | 'DB' | 'K' | 'P';    // Defense & Special Teams
 
 export type Player = {
   id: PlayerId;
@@ -48,9 +50,14 @@ export type Play = {
   yardLine: number;
 };
 
+export type PlaybookSnapshot = {
+  plays: Play[];
+  activePlayId: string | null;
+};
+
 export type PlaybookState = {
   activePlayId: string | null;
   plays: Play[];
-  history: Play[];
-  future: Play[];
+  history: PlaybookSnapshot[];
+  future: PlaybookSnapshot[];
 };

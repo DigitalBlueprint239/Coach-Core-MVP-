@@ -19,10 +19,10 @@ const BASE_OL: Record<string, AlignmentRule> = {
   RT: rule("right", "ball", 2.4, 0, "on_los"),
 };
 
-// --- UNDER CENTER ---
+// --- UNDER CENTER (Pro Style) ---
 
 const proRight: FormationShell = {
-  id: "pro_right", name: "Pro Right", family: "pro", personnel: "21",
+  id: "pro_right", name: "Pro Right", family: "pro", category: 'pro', personnel: "21",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 1, "backfield"),
@@ -35,7 +35,7 @@ const proRight: FormationShell = {
 };
 
 const proLeft: FormationShell = {
-  id: "pro_left", name: "Pro Left", family: "pro", personnel: "21",
+  id: "pro_left", name: "Pro Left", family: "pro", category: 'pro', personnel: "21",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 1, "backfield"),
@@ -48,7 +48,7 @@ const proLeft: FormationShell = {
 };
 
 const iRight: FormationShell = {
-  id: "i_right", name: "I Right", family: "i_form", personnel: "21",
+  id: "i_right", name: "I Right", family: "i_form", category: 'pro', personnel: "21",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 1, "backfield"),
@@ -61,7 +61,7 @@ const iRight: FormationShell = {
 };
 
 const iLeft: FormationShell = {
-  id: "i_left", name: "I Left", family: "i_form", personnel: "21",
+  id: "i_left", name: "I Left", family: "i_form", category: 'pro', personnel: "21",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 1, "backfield"),
@@ -74,12 +74,12 @@ const iLeft: FormationShell = {
 };
 
 const strongRight: FormationShell = {
-  id: "strong_right", name: "Strong Right", family: "i_form", personnel: "21",
+  id: "strong_right", name: "Strong Right", family: "i_form", category: 'pro', personnel: "21",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 1, "backfield"),
     RB: rule("middle", "ball", 0, 5.5, "backfield"),
-    FB: rule("right", "ball", 2, 3.5, "backfield"), // Offset strong side (TE side)
+    FB: rule("right", "ball", 2, 3.5, "backfield"),
     X:  rule("left", "numbers", 2, 0, "on_los"),
     Y:  rule("right", "ball", 3.8, 0, "on_los"),
     Z:  rule("right", "numbers", 2, 1, "off_los"),
@@ -87,12 +87,12 @@ const strongRight: FormationShell = {
 };
 
 const strongLeft: FormationShell = {
-  id: "strong_left", name: "Strong Left", family: "i_form", personnel: "21",
+  id: "strong_left", name: "Strong Left", family: "i_form", category: 'pro', personnel: "21",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 1, "backfield"),
     RB: rule("middle", "ball", 0, 5.5, "backfield"),
-    FB: rule("left", "ball", 2, 3.5, "backfield"), // Offset strong side (TE side)
+    FB: rule("left", "ball", 2, 3.5, "backfield"),
     X:  rule("right", "numbers", 2, 0, "on_los"),
     Y:  rule("left", "ball", 3.8, 0, "on_los"),
     Z:  rule("left", "numbers", 2, 1, "off_los"),
@@ -100,12 +100,12 @@ const strongLeft: FormationShell = {
 };
 
 const weakRight: FormationShell = {
-  id: "weak_right", name: "Weak Right", family: "i_form", personnel: "21",
+  id: "weak_right", name: "Weak Right", family: "i_form", category: 'pro', personnel: "21",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 1, "backfield"),
     RB: rule("middle", "ball", 0, 5.5, "backfield"),
-    FB: rule("left", "ball", 2, 3.5, "backfield"), // Offset weak side
+    FB: rule("left", "ball", 2, 3.5, "backfield"),
     X:  rule("left", "numbers", 2, 0, "on_los"),
     Y:  rule("right", "ball", 3.8, 0, "on_los"),
     Z:  rule("right", "numbers", 2, 1, "off_los"),
@@ -113,12 +113,12 @@ const weakRight: FormationShell = {
 };
 
 const weakLeft: FormationShell = {
-  id: "weak_left", name: "Weak Left", family: "i_form", personnel: "21",
+  id: "weak_left", name: "Weak Left", family: "i_form", category: 'pro', personnel: "21",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 1, "backfield"),
     RB: rule("middle", "ball", 0, 5.5, "backfield"),
-    FB: rule("right", "ball", 2, 3.5, "backfield"), // Offset weak side
+    FB: rule("right", "ball", 2, 3.5, "backfield"),
     X:  rule("right", "numbers", 2, 0, "on_los"),
     Y:  rule("left", "ball", 3.8, 0, "on_los"),
     Z:  rule("left", "numbers", 2, 1, "off_los"),
@@ -126,20 +126,20 @@ const weakLeft: FormationShell = {
 };
 
 const aceRight: FormationShell = {
-  id: "ace_right", name: "Ace Right", family: "ace", personnel: "12",
+  id: "ace_right", name: "Ace Right", family: "ace", category: 'pro', personnel: "12",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 1, "backfield"),
     RB: rule("middle", "ball", 0, 6, "backfield"),
     X:  rule("left", "numbers", 2, 0, "on_los"),
-    H:  rule("left", "ball", 3.8, 0, "on_los"), // TE Attached Left
-    Y:  rule("right", "ball", 3.8, 0, "on_los"), // TE Attached Right
+    H:  rule("left", "ball", 3.8, 0, "on_los"),
+    Y:  rule("right", "ball", 3.8, 0, "on_los"),
     Z:  rule("right", "numbers", 2, 1, "off_los"),
   }
 };
 
 const aceLeft: FormationShell = {
-  id: "ace_left", name: "Ace Left", family: "ace", personnel: "12",
+  id: "ace_left", name: "Ace Left", family: "ace", category: 'pro', personnel: "12",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 1, "backfield"),
@@ -151,10 +151,10 @@ const aceLeft: FormationShell = {
   }
 };
 
-// --- SHOTGUN ---
+// --- SHOTGUN (Spread) ---
 
 const gunDoublesRight: FormationShell = {
-  id: "gun_doubles_right", name: "Gun Doubles Right", family: "doubles", personnel: "11",
+  id: "gun_doubles_right", name: "Gun Doubles Right", family: "doubles", category: 'spread', personnel: "11",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 5, "backfield"),
@@ -167,7 +167,7 @@ const gunDoublesRight: FormationShell = {
 };
 
 const gunDoublesLeft: FormationShell = {
-  id: "gun_doubles_left", name: "Gun Doubles Left", family: "doubles", personnel: "11",
+  id: "gun_doubles_left", name: "Gun Doubles Left", family: "doubles", category: 'spread', personnel: "11",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 5, "backfield"),
@@ -180,7 +180,7 @@ const gunDoublesLeft: FormationShell = {
 };
 
 const gunTripsRight: FormationShell = {
-  id: "gun_trips_right", name: "Gun Trips Right", family: "trips", personnel: "11",
+  id: "gun_trips_right", name: "Gun Trips Right", family: "trips", category: 'spread', personnel: "11",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 5, "backfield"),
@@ -193,7 +193,7 @@ const gunTripsRight: FormationShell = {
 };
 
 const gunTripsLeft: FormationShell = {
-  id: "gun_trips_left", name: "Gun Trips Left", family: "trips", personnel: "11",
+  id: "gun_trips_left", name: "Gun Trips Left", family: "trips", category: 'spread', personnel: "11",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 5, "backfield"),
@@ -206,7 +206,7 @@ const gunTripsLeft: FormationShell = {
 };
 
 const gunBunchRight: FormationShell = {
-  id: "gun_bunch_right", name: "Gun Bunch Right", family: "bunch", personnel: "11",
+  id: "gun_bunch_right", name: "Gun Bunch Right", family: "bunch", category: 'spread', personnel: "11",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 5, "backfield"),
@@ -219,7 +219,7 @@ const gunBunchRight: FormationShell = {
 };
 
 const gunBunchLeft: FormationShell = {
-  id: "gun_bunch_left", name: "Gun Bunch Left", family: "bunch", personnel: "11",
+  id: "gun_bunch_left", name: "Gun Bunch Left", family: "bunch", category: 'spread', personnel: "11",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 5, "backfield"),
@@ -232,7 +232,7 @@ const gunBunchLeft: FormationShell = {
 };
 
 const gunStackRight: FormationShell = {
-  id: "gun_stack_right", name: "Gun Stack Right", family: "doubles", personnel: "11",
+  id: "gun_stack_right", name: "Gun Stack Right", family: "doubles", category: 'spread', personnel: "11",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 5, "backfield"),
@@ -245,7 +245,7 @@ const gunStackRight: FormationShell = {
 };
 
 const gunStackLeft: FormationShell = {
-  id: "gun_stack_left", name: "Gun Stack Left", family: "doubles", personnel: "11",
+  id: "gun_stack_left", name: "Gun Stack Left", family: "doubles", category: 'spread', personnel: "11",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 5, "backfield"),
@@ -257,8 +257,10 @@ const gunStackLeft: FormationShell = {
   }
 };
 
+// --- EMPTY ---
+
 const gunEmpty3x2: FormationShell = {
-  id: "gun_empty_3x2", name: "Empty 3x2", family: "empty", personnel: "10",
+  id: "gun_empty_3x2", name: "Empty 3x2", family: "empty", category: 'empty', personnel: "10",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 5, "backfield"),
@@ -271,7 +273,7 @@ const gunEmpty3x2: FormationShell = {
 };
 
 const gunEmpty3x2Left: FormationShell = {
-  id: "gun_empty_3x2_left", name: "Empty 3x2 Left", family: "empty", personnel: "10",
+  id: "gun_empty_3x2_left", name: "Empty 3x2 Left", family: "empty", category: 'empty', personnel: "10",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 5, "backfield"),
@@ -283,21 +285,23 @@ const gunEmpty3x2Left: FormationShell = {
   }
 };
 
+// --- PISTOL & GUN ---
+
 const pistolRight: FormationShell = {
-  id: "pistol_right", name: "Pistol Right", family: "pistol", personnel: "11",
+  id: "pistol_right", name: "Pistol Right", family: "pistol", category: 'pistol', personnel: "11",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 4, "backfield"),
     RB: rule("middle", "ball", 0, 6.5, "backfield"),
     X:  rule("left", "numbers", 2, 0, "on_los"),
     H:  rule("left", "hash", 2, 1, "off_los"),
-    Y:  rule("right", "ball", 3.8, 0, "on_los"), // Attached Right
+    Y:  rule("right", "ball", 3.8, 0, "on_los"),
     Z:  rule("right", "numbers", 2, 1, "off_los"),
   }
 };
 
 const pistolLeft: FormationShell = {
-  id: "pistol_left", name: "Pistol Left", family: "pistol", personnel: "11",
+  id: "pistol_left", name: "Pistol Left", family: "pistol", category: 'pistol', personnel: "11",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 4, "backfield"),
@@ -310,20 +314,20 @@ const pistolLeft: FormationShell = {
 };
 
 const proGunRight: FormationShell = {
-  id: "pro_gun_right", name: "Pro Gun Right", family: "split_backs", personnel: "21",
+  id: "pro_gun_right", name: "Pro Gun Right", family: "split_backs", category: 'pistol', personnel: "21",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 5, "backfield"),
     FB: rule("left", "ball", 1.5, 5, "backfield"),
     RB: rule("right", "ball", 1.5, 5, "backfield"),
     X:  rule("left", "numbers", 2, 0, "on_los"),
-    Y:  rule("right", "ball", 3.8, 0, "on_los"), // Attached
+    Y:  rule("right", "ball", 3.8, 0, "on_los"),
     Z:  rule("right", "numbers", 2, 1, "off_los"),
   }
 };
 
 const proGunLeft: FormationShell = {
-  id: "pro_gun_left", name: "Pro Gun Left", family: "split_backs", personnel: "21",
+  id: "pro_gun_left", name: "Pro Gun Left", family: "split_backs", category: 'pistol', personnel: "21",
   alignmentRules: {
     ...BASE_OL,
     QB: rule("middle", "ball", 0, 5, "backfield"),

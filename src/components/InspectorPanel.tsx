@@ -1,3 +1,7 @@
+/**
+ * @deprecated REPLACED BY src/features/smartPlaybook/components/SmartInspector.tsx
+ * Do not make new changes here. Logic has been ported to the V2 inspector.
+ */
 
 import React, { useState, useMemo } from 'react';
 import { usePlaybookData } from '../contexts/PlaybookDataContext';
@@ -9,6 +13,7 @@ import { formationCatalog } from '../services/formationCatalog';
 import { featureFlags } from '../config/featureFlags';
 import { loadOffensiveEngineData } from '../engine/offense/engine';
 import { detectConcept, PlayRouteInstance } from '../engine/offense/conceptDetection';
+import { FormationCategory } from '../types/formations';
 
 type Tab = 'Design' | 'Formation' | 'Details';
 
@@ -74,6 +79,7 @@ export const InspectorPanel: React.FC = () => {
        id: f.formation_id,
        name: f.formation_name,
        family: 'engine_v1' as any,
+       category: 'spread' as FormationCategory,
        personnel: f.personnel,
        alignmentRules: {} as any 
     }));

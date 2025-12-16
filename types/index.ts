@@ -48,9 +48,14 @@ export type Play = {
   yardLine: number;
 };
 
+export type PlaybookSnapshot = {
+  plays: Play[];
+  activePlayId: string | null;
+};
+
 export type PlaybookState = {
   activePlayId: string | null;
   plays: Play[];
-  history: Play[];
-  future: Play[];
+  history: PlaybookSnapshot[];
+  future: PlaybookSnapshot[];
 };
