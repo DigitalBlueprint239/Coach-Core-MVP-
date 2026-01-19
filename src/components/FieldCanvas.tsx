@@ -72,9 +72,9 @@ export const FieldCanvas: React.FC = () => {
 
   // Compute Lines and Numbers
   const fieldMarkings = useMemo(() => {
-    const lines = [];
-    const numbers = [];
-    const hashMarks = [];
+    const lines: Array<{ y: number; label: string }> = [];
+    const numbers: Array<{ x: number; y: number; text: string; rotation: number }> = [];
+    const hashMarks: Array<{ x: number; y: number }> = [];
 
     // Calculate HS Hash offsets from sideline (in yards)
     // HS Hashes are 53'4" (17.78 yds) from sidelines

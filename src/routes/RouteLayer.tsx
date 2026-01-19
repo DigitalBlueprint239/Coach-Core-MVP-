@@ -1,5 +1,6 @@
 import React from "react";
 import { Group, Rect } from "react-konva";
+import { KonvaEventObject } from "konva/lib/Node";
 import { Route, RoutePoint } from "../types";
 import { GeneratedRouteShape } from "./components/GeneratedRouteShape";
 import { DrawingHUD } from "./components/DrawingHUD";
@@ -22,7 +23,7 @@ export const RouteLayer: React.FC<RouteLayerProps> = ({
 }) => {
   const { interactionMode } = usePlaybookView();
 
-  const handleClick = (e: any) => {
+  const handleClick = (e: KonvaEventObject<MouseEvent>) => {
     // Only capture field clicks in drawRoute mode
     if (interactionMode !== 'drawRoute') return;
 

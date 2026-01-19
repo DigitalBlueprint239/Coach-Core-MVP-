@@ -15,10 +15,23 @@ export interface RouteData {
   timing?: number;
 }
 
+// Konva-style sprite with function-based getters/setters
+interface KonvaStyleSprite {
+  x: (value?: number) => number;
+  y: (value?: number) => number;
+}
+
+// Standard sprite with property-based positioning (Pixi, DOM, etc.)
+interface StandardSprite {
+  x: number;
+  y: number;
+}
+
+export type PlayerSprite = KonvaStyleSprite | StandardSprite;
+
 export interface UsePlayAnimationProps {
   routes: RouteData[];
-  // Generic container type to allow for Konva Group or other nodes
-  playerSprites: Map<string, any>; 
+  playerSprites: Map<string, PlayerSprite>;
   qbDropType?: '3-step' | '5-step' | '7-step';
   onFrame?: (progress: number) => void;
   onComplete?: () => void;

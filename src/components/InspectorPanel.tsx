@@ -78,10 +78,10 @@ export const InspectorPanel: React.FC = () => {
     const engineEntries = engineData.formations.map(f => ({
        id: f.formation_id,
        name: f.formation_name,
-       family: 'engine_v1' as any,
+       family: 'engine_v1' as const,
        category: 'spread' as FormationCategory,
        personnel: f.personnel,
-       alignmentRules: {} as any 
+       alignmentRules: {}
     }));
     allFormations.push(...engineEntries);
   }

@@ -244,10 +244,11 @@ export function debugRouteSystem() {
     // Mock play with two players close to each other to test spacing
     const p1Id = 'mock-wr-1';
     const p2Id = 'mock-wr-2';
-    
+
     // Position them 4 yards apart horizontally
     // x=100 and x=100 + (4 * PIXELS_PER_YARD)
-    const mockPlay: any = {
+    type MockPlay = { players: Pick<Play['players'][number], 'id' | 'position'>[]; routes: Route[] };
+    const mockPlay: MockPlay = {
       players: [
         { id: p1Id, position: { x: 100, y: 300 } },
         { id: p2Id, position: { x: 100 + (4 * PIXELS_PER_YARD), y: 300 } }
@@ -287,8 +288,9 @@ export function debugRouteSystem() {
         samplePlayCheck = "Error: Failed to generate routes from templates";
       }
     }
-  } catch (e: any) {
-    samplePlayCheck = `Exception: ${e.message}`;
+  } catch (e: unknown) {
+    const message = e instanceof Error ? e.message : String(e);
+    samplePlayCheck = `Exception: ${message}`;
   }
 
   return {

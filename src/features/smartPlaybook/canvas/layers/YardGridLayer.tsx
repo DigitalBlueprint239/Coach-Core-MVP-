@@ -14,7 +14,7 @@ interface YardGridLayerProps {
 export const YardGridLayer: React.FC<YardGridLayerProps> = ({ zoom }) => {
   // Memoize lines to prevent recalculation on every render unless zoom changes
   const lines = useMemo(() => {
-    const elements = [];
+    const elements: JSX.Element[] = [];
     const width = FIELD_LOGICAL_WIDTH;
     const lengthYards = FIELD_LENGTH_YARDS;
 
@@ -43,7 +43,7 @@ export const YardGridLayer: React.FC<YardGridLayerProps> = ({ zoom }) => {
     // Optimization: Don't render minor lines when zoomed out
     if (zoom < 0.8) return null;
 
-    const elements = [];
+    const elements: JSX.Element[] = [];
     const width = FIELD_LOGICAL_WIDTH;
     const lengthYards = FIELD_LENGTH_YARDS;
     

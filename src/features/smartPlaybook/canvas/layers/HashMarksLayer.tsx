@@ -29,7 +29,7 @@ export const HashMarksLayer: React.FC<HashMarksLayerProps> = ({ variant = 'HS', 
   const HASH_LENGTH_YARDS = 2 / 3;
 
   const marks = useMemo(() => {
-    const elements = [];
+    const elements: JSX.Element[] = [];
     const hashOffsetPx = HASH_OFFSETS_YARDS[variant] * PIXELS_PER_YARD;
     const hashLengthPx = HASH_LENGTH_YARDS * PIXELS_PER_YARD;
     

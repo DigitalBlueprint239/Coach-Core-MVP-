@@ -1,7 +1,7 @@
 export type Side = "left" | "right" | "middle";
 export type ReferencePoint = "numbers" | "hash" | "ball";
 export type Stance = "on_los" | "off_los" | "backfield";
-export type FormationFamily = "doubles" | "trips" | "bunch" | "i_form" | "pro" | "ace" | "pistol" | "split_backs" | "empty";
+export type FormationFamily = "doubles" | "trips" | "bunch" | "i_form" | "pro" | "ace" | "pistol" | "split_backs" | "empty" | "engine_v1";
 export type FormationCategory = 'pro' | 'spread' | 'pistol' | 'heavy' | 'empty';
 
 export interface AlignmentRule {

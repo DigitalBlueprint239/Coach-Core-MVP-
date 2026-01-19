@@ -18,7 +18,7 @@ export const FieldSurfaceLayer: React.FC = () => {
     }
   }, []);
 
-  const stripes = [];
+  const stripes: JSX.Element[] = [];
   const widthPx = FIELD_WIDTH_YARDS * PIXELS_PER_YARD;
   const stripeHeightPx = 5 * PIXELS_PER_YARD;
 
