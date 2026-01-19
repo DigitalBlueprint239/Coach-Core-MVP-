@@ -42,9 +42,11 @@ const playbookReducer = (state: PlaybookState, action: PlaybookAction): Playbook
 
     case "MOVE_PLAYER": {
       const { playId, playerId, position } = action.payload;
+      // Defensive: ensure history is an array
+      const currentHistory = Array.isArray(state.history) ? state.history : [];
       return {
         ...state,
-        history: [...state.history.slice(-(MAX_HISTORY - 1)), createSnapshot(state)],
+        history: [...currentHistory.slice(-(MAX_HISTORY - 1)), createSnapshot(state)],
         future: [],
         plays: state.plays.map(p => p.id === playId ? {
           ...p,
@@ -54,15 +56,18 @@ const playbookReducer = (state: PlaybookState, action: PlaybookAction): Playbook
     }
 
     case "ADD_ROUTE":
-    case "UPDATE_ROUTE":
+    case "UPDATE_ROUTE": {
+      // Defensive: ensure history is an array
+      const currentHistory = Array.isArray(state.history) ? state.history : [];
       return {
         ...state,
-        history: [...state.history.slice(-(MAX_HISTORY - 1)), createSnapshot(state)],
+        history: [...currentHistory.slice(-(MAX_HISTORY - 1)), createSnapshot(state)],
         plays: state.plays.map(p => p.id === action.payload.playId ? {
           ...p,
           routes: [...p.routes.filter(r => r.playerId !== action.payload.route.playerId), action.payload.route]
         } : p)
       };
+    }
 
     case "SET_SEMANTICS":
       return {
@@ -76,33 +81,41 @@ const playbookReducer = (state: PlaybookState, action: PlaybookAction): Playbook
       };
 
     case "UNDO":
-      if (state.history.length === 0) return state;
+      // Defensive: ensure history exists and is an array
+      if (!Array.isArray(state.history) || state.history.length === 0) return state;
       const prev = state.history[state.history.length - 1];
+      // Defensive: validate snapshot structure
+      if (!prev || !Array.isArray(prev.plays)) return state;
       return {
         ...state,
         plays: prev.plays,
         activePlayId: prev.activePlayId,
         history: state.history.slice(0, -1),
-        future: [createSnapshot(state), ...state.future]
+        future: [createSnapshot(state), ...(Array.isArray(state.future) ? state.future : [])]
       };
 
     case "REDO":
-      if (state.future.length === 0) return state;
+      // Defensive: ensure future exists and is an array
+      if (!Array.isArray(state.future) || state.future.length === 0) return state;
       const next = state.future[0];
+      // Defensive: validate snapshot structure
+      if (!next || !Array.isArray(next.plays)) return state;
       return {
         ...state,
         plays: next.plays,
         activePlayId: next.activePlayId,
         future: state.future.slice(1),
-        history: [...state.history, createSnapshot(state)]
+        history: [...(Array.isArray(state.history) ? state.history : []), createSnapshot(state)]
       };
 
     case "APPLY_FORMATION": {
       const { playId, formationId } = action.payload;
       const newPlay = createPlayFromFormation(formationId);
+      // Defensive: ensure history is an array
+      const currentHistory = Array.isArray(state.history) ? state.history : [];
       return {
         ...state,
-        history: [...state.history, createSnapshot(state)],
+        history: [...currentHistory, createSnapshot(state)],
         plays: state.plays.map(p => p.id === playId ? { ...newPlay, id: playId, name: p.name } : p)
       };
     }
