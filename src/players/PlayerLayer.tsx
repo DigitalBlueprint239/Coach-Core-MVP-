@@ -1,112 +1,79 @@
 import React from "react";
 import { Group, Circle, Text } from "react-konva";
-import { Player } from "../types";
+import { Player, FieldPosition } from "../types";
 import { usePlaybookView } from "../contexts/PlaybookViewContext";
+import { CoordinateConverter } from "../utils/CoordinateConverter";
 
-// Constants from design system
-// Note: We use the hex codes here because Konva doesn't natively parse CSS variables easily
-// without helper functions, so we hardcode the matches to the CSS variables.
-const COLOR_OFFENSE = "#22D3EE"; // --cc-brand-primary
-const COLOR_DEFENSE = "#F97316"; // --cc-defense
-const COLOR_TEXT_OFFENSE = "#020617"; // --cc-surface-1 (Dark text on bright aqua)
-const COLOR_TEXT_DEFENSE = "#FFFFFF";
+const COLORS = {
+  offense: "#22D3EE",
+  defense: "#F97316",
+  text: "#FFFFFF"
+};
 
 type PlayerLayerProps = {
   players: Player[];
-  onPlayerMove: (playerId: string, x: number, y: number) => void;
-  onStartRouteForPlayer: (playerId: string, x: number, y: number) => void;
+  onPlayerMove: (playerId: string, position: FieldPosition) => void;
+  onStartRouteForPlayer?: (playerId: string, x: number, y: number) => void;
 };
 
-export const PlayerLayer: React.FC<PlayerLayerProps> = React.memo(
-  ({ players, onPlayerMove, onStartRouteForPlayer }) => {
-    const { interactionMode, selectedPlayerId, setSelectedPlayerId, showDefensePlayers } = usePlaybookView();
+export const PlayerLayer: React.FC<PlayerLayerProps> = ({ players, onPlayerMove, onStartRouteForPlayer }) => {
+  const { selectedPlayerId, setSelectedPlayerId, interactionMode } = usePlaybookView();
 
-    return (
-      <>
-        {players.map((player) => {
-          const isSelected = selectedPlayerId === player.id;
-          const isOffense = player.side === 'offense';
+  return (
+    <>
+      {players.map((player) => {
+        // v8.0 Canonical position mapping: Field Yards -> Screen Pixels
+        const screenPos = CoordinateConverter.fieldToScreen(
+          player.position.fieldX, 
+          player.position.fieldY
+        );
           
-          // Visibility check
-          if (!isOffense && !showDefensePlayers) return null;
+        const isSelected = selectedPlayerId === player.id;
+        const color = player.side === 'offense' ? COLORS.offense : COLORS.defense;
 
-          const baseColor = isOffense ? COLOR_OFFENSE : COLOR_DEFENSE;
-          const textColor = isOffense ? COLOR_TEXT_OFFENSE : COLOR_TEXT_DEFENSE;
-          
-          // Hover/Selection visual state
-          const radius = isSelected ? 16 : 14;
-
-          return (
-            <Group
-              key={player.id}
-              x={player.position.x}
-              y={player.position.y}
-              draggable={interactionMode === 'select'} 
-              onClick={(e) => {
-                const stage = e.target.getStage();
-                const pos = stage?.getPointerPosition();
-                
-                if (interactionMode === 'drawRoute' && pos) {
-                  onStartRouteForPlayer(player.id, player.position.x, player.position.y);
-                  setSelectedPlayerId(player.id);
-                  e.cancelBubble = true; 
-                } else {
-                  setSelectedPlayerId(player.id);
-                  e.cancelBubble = true;
-                }
-              }}
-              onDragEnd={(e) => {
-                onPlayerMove(player.id, e.target.x(), e.target.y());
-              }}
-              onMouseEnter={(e) => {
-                const container = e.target.getStage()?.container();
-                if (container) container.style.cursor = interactionMode === 'select' ? 'grab' : 'crosshair';
-                
-                // Animate scale up for hover emphasis
-                e.target.to({ scaleX: 1.15, scaleY: 1.15, duration: 0.15 });
-              }}
-              onMouseLeave={(e) => {
-                const container = e.target.getStage()?.container();
-                if (container) container.style.cursor = 'default';
-                
-                // Animate scale down
-                e.target.to({ scaleX: 1, scaleY: 1, duration: 0.15 });
-              }}
-            >
-              {/* Selection Halo */}
-              {isSelected && (
-                 <Circle radius={20} stroke={baseColor} strokeWidth={2} opacity={0.5} />
-              )}
+        return (
+          <Group
+            key={player.id}
+            x={screenPos.x}
+            y={screenPos.y}
+            draggable={interactionMode === 'select'}
+            onClick={(e) => {
+              e.cancelBubble = true;
+              setSelectedPlayerId(player.id);
+              if (interactionMode === 'route' && onStartRouteForPlayer) {
+                onStartRouteForPlayer(player.id, screenPos.x, screenPos.y);
+              }
+            }}
+            onDragEnd={(e) => {
+              // Convert screen pixels back to tactical yards
+              const fieldPos = CoordinateConverter.screenToField(e.target.x(), e.target.y());
+              const clamped = CoordinateConverter.clampToField(fieldPos.fieldX, fieldPos.fieldY);
               
-              {/* Main Body */}
-              <Circle 
-                radius={radius} 
-                fill={baseColor} 
-                stroke={isOffense ? "#1E293B" : "#FFFFFF"} // Subtle border
-                strokeWidth={2} 
-                shadowColor="black"
-                shadowBlur={5}
-                shadowOpacity={0.4}
-                shadowOffset={{ x: 0, y: 3 }}
-              />
-              
-              {/* Label */}
-              <Text
-                text={player.label}
-                fontSize={13}
-                fontStyle="bold"
-                fontFamily="system-ui, sans-serif"
-                fill={textColor}
-                align="center"
-                verticalAlign="middle"
-                offsetX={player.label.length > 1 ? 8 : 4.5} 
-                offsetY={6}
-                listening={false} 
-              />
-            </Group>
-          );
-        })}
-      </>
-    );
-  }
-);
+              onPlayerMove(player.id, clamped);
+            }}
+          >
+            {isSelected && <Circle radius={22} stroke={color} strokeWidth={2} opacity={0.5} />}
+            <Circle
+              radius={16}
+              fill={color}
+              stroke="#FFF"
+              strokeWidth={2}
+              shadowBlur={isSelected ? 10 : 2}
+            />
+            <Text
+              text={player.label}
+              fontSize={11}
+              fontStyle="bold"
+              fill={player.side === 'offense' ? '#000' : '#FFF'}
+              align="center"
+              verticalAlign="middle"
+              offsetX={6}
+              offsetY={5}
+              listening={false}
+            />
+          </Group>
+        );
+      })}
+    </>
+  );
+};

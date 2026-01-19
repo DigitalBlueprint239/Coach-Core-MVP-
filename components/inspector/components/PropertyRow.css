@@ -1,0 +1,54 @@
+.property-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.property-row__label {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+.property-row__input {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.property-row__input input,
+.property-row__input select {
+  width: 100%;
+  max-width: 120px;
+  padding: 6px 8px;
+  font-size: 12px;
+  background: var(--surface-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+}
+
+.property-row__input input:focus,
+.property-row__input select:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+}
+
+.property-row--full-width {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.property-row--full-width .property-row__input {
+  justify-content: stretch;
+}
+
+.property-row--full-width .property-row__input input,
+.property-row--full-width .property-row__input select {
+  max-width: none;
+}

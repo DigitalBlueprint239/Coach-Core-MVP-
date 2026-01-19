@@ -1,109 +1,117 @@
 import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
-import { Stage, Layer, Rect, Line, Text, Circle, Group } from 'react-konva';
+import { Stage, Layer, Group, Line, Rect } from 'react-konva';
 import Konva from 'konva';
 import { usePlaybookData } from '../../../contexts/PlaybookDataContext';
 import { usePlaybookView } from '../../../contexts/PlaybookViewContext';
 import { useRouteInteraction } from '../../../routes/hooks/useRouteInteraction';
-import { Player, Route, RoutePoint } from '../../../types';
-import { FieldSurfaceLayer } from './layers/FieldSurfaceLayer';
+import { Route, FieldPosition } from '../../../types';
+import { 
+  CANVAS, 
+  fieldToScreen, 
+  screenToField, 
+  CoordinateConverter
+} from '../../../utils/CoordinateConverter';
+
 import { YardGridLayer } from './layers/YardGridLayer';
 import { HashMarksLayer } from './layers/HashMarksLayer';
 import { YardNumbersLayer } from './layers/YardNumbersLayer';
 import { PlayersLayer } from './layers/PlayersLayer';
 import { RoutesLayer } from './layers/RoutesLayer';
-import { usePlayAnimation } from '../../../hooks/usePlayAnimation';
+import { PreviewLayer } from '../../../routes/components/PreviewLayer';
 import { AnimationControls } from '../../../components/AnimationControls';
-import { 
-  FIELD_LOGICAL_WIDTH, 
-  FIELD_LOGICAL_HEIGHT, 
-  FIELD_WIDTH_YARDS, 
-  PIXELS_PER_YARD, 
-  HASH_OFFSET_YARDS,
-  FIELD_COLORS 
-} from './constants';
+import { usePlayAnimation } from '../../../hooks/usePlayAnimation';
 
-const COLORS = {
-  offense: '#22D3EE',
-  defense: '#F97316',
-  selection: '#FACC15',
-  route: '#22D3EE',
-  rubberBand: '#ffffff'
-};
-
-export const KonvaFieldCanvas: React.FC = () => {
-  const containerRef = useRef<HTMLDivElement>(null);
+export const KonvaFieldCanvas: React.FC<{ zoom: number, onZoomChange: (z: number) => void }> = ({ zoom, onZoomChange }) => {
   const stageRef = useRef<Konva.Stage>(null);
-  
-  // Viewport State
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  const [scale, setScale] = useState(1);
-  const [position, setPosition] = useState({ x: 0, y: 0 });
-
-  // Animation State
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [screenSize, setScreenSize] = useState({ width: 0, height: 0 });
   const [playerSprites, setPlayerSprites] = useState<Map<string, Konva.Group>>(new Map());
+  const [isMounted, setIsMounted] = useState(false);
 
-  // Context
   const { activePlay, dispatch } = usePlaybookData();
   const { 
     interactionMode, 
-    selectedPlayerId, 
-    setSelectedPlayerId, 
-    selectedRouteId, 
-    setSelectedRouteId,
+    selectedPlayerIds, 
+    setSelectedRouteId, 
+    selectedRouteId,
     fieldHashVariant,
     usePositionColors,
-    defaultPlayerColor
+    defaultPlayerColor,
+    togglePlayerSelection,
+    setSelectedPlayerIds
   } = usePlaybookView();
 
-  // Route Interaction
+  useEffect(() => {
+    setIsMounted(true);
+    const handleResize = () => {
+      if (containerRef.current) {
+        const width = containerRef.current.offsetWidth;
+        const height = containerRef.current.offsetHeight;
+        if (width > 0 && height > 0) {
+          setScreenSize({ width, height });
+        }
+      }
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      setIsMounted(false);
+    };
+  }, []);
+
+  const baseScale = Math.min(screenSize.width / CANVAS.WIDTH, screenSize.height / CANVAS.HEIGHT) || 1;
+  const totalScale = baseScale * zoom;
+  const offsetX = (screenSize.width - (CANVAS.WIDTH * totalScale)) / 2;
+  const offsetY = (screenSize.height - (CANVAS.HEIGHT * totalScale)) / 2;
+
+  const handlePlayerMove = useCallback((playerId: string, fieldPosition: FieldPosition) => {
+    if (!activePlay) return;
+    dispatch({
+      type: 'MOVE_PLAYER',
+      payload: { 
+        playId: activePlay.id, 
+        playerId, 
+        position: fieldPosition 
+      }
+    });
+  }, [activePlay, dispatch]);
+
   const handleRouteComplete = (route: Route) => {
     if (!activePlay) return;
     dispatch({ type: 'ADD_ROUTE', payload: { playId: activePlay.id, route } });
   };
 
-  const handleRouteUpdate = useCallback((routeId: string, updatedPoints: RoutePoint[]) => {
-    if (!activePlay) return;
-    const route = activePlay.routes.find(r => r.id === routeId);
-    if (route) {
-        dispatch({
-            type: 'UPDATE_ROUTE',
-            payload: {
-                playId: activePlay.id,
-                route: { ...route, points: updatedPoints }
-            }
-        });
-    }
-  }, [activePlay, dispatch]);
-
-  const { 
-    startRouteForPlayer, 
-    addPoint, 
-    points: routePoints 
-  } = useRouteInteraction({
+  const { startRouteForPlayer, addPoint, points: routePoints, activePlayerId } = useRouteInteraction({
     interactionMode,
     onRouteComplete: handleRouteComplete
   });
 
-  // --- Animation Setup ---
-  const routeData = useMemo(() => {
-    return activePlay?.routes.map(r => ({
-      playerId: r.playerId,
-      points: r.points.map(p => p.position)
-    })) || [];
-  }, [activePlay?.routes]);
+  const animRouteData = useMemo(() => {
+    if (!activePlay) return [];
+    return activePlay.routes.map(r => {
+      const player = activePlay.players.find(p => p.id === r.playerId);
+      const startX = player?.position.fieldX ?? 0;
+      const startY = player?.position.fieldY ?? 0;
+      return {
+        playerId: r.playerId,
+        points: r.points.map(p => {
+          const screen = fieldToScreen(startX + p.relX, startY + p.relY);
+          return { x: screen.x, y: screen.y };
+        })
+      };
+    });
+  }, [activePlay?.routes, activePlay?.players]);
 
   const anim = usePlayAnimation({
-    routes: routeData,
+    routes: isMounted ? animRouteData : [],
     playerSprites,
-    onComplete: () => {
-      // Optional: Reset logic when animation completes
-    }
   });
 
   const handlePlayerMount = useCallback((id: string, node: Konva.Group | null) => {
     setPlayerSprites(prev => {
       const next = new Map(prev);
-      if (node) {
+      if (node && node.getLayer()) {
         next.set(id, node);
       } else {
         next.delete(id);
@@ -112,180 +120,103 @@ export const KonvaFieldCanvas: React.FC = () => {
     });
   }, []);
 
-  // --- Resize Handler ---
-  useEffect(() => {
-    const handleResize = () => {
-      if (containerRef.current) {
-        const { offsetWidth, offsetHeight } = containerRef.current;
-        setSize({ width: offsetWidth, height: offsetHeight });
-        
-        // Fit width initially
-        const fitScale = offsetWidth / FIELD_LOGICAL_WIDTH;
-        
-        setScale(fitScale);
-        
-        // Center view on 50 yard line
-        const centerY = FIELD_LOGICAL_HEIGHT / 2;
-        setPosition({
-          x: (offsetWidth - FIELD_LOGICAL_WIDTH * fitScale) / 2,
-          y: (offsetHeight / 2) - (centerY * fitScale)
-        });
-      }
-    };
-    
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  // --- Zoom / Pan Handlers ---
-  const handleWheel = (e: Konva.KonvaEventObject<WheelEvent>) => {
+  const handleWheel = useCallback((e: Konva.KonvaEventObject<WheelEvent>) => {
     e.evt.preventDefault();
-    const stage = stageRef.current;
-    if (!stage) return;
-
-    const oldScale = stage.scaleX();
-    const pointer = stage.getPointerPosition();
-    if (!pointer) return;
-
-    const mousePointTo = {
-      x: (pointer.x - stage.x()) / oldScale,
-      y: (pointer.y - stage.y()) / oldScale,
-    };
-
-    const scaleBy = 1.05;
     const direction = e.evt.deltaY > 0 ? -1 : 1;
-    const newScale = Math.max(0.2, Math.min(4.0, oldScale * (scaleBy ** direction)));
+    onZoomChange(Math.max(0.2, Math.min(5, zoom * (direction > 0 ? 1.1 : 0.9))));
+  }, [zoom, onZoomChange]);
 
-    setScale(newScale);
-    setPosition({
-      x: pointer.x - mousePointTo.x * newScale,
-      y: pointer.y - mousePointTo.y * newScale,
-    });
-  };
-
-  // --- Grid Snapping ---
-  const snapToGrid = useCallback((x: number, y: number) => {
-    // Snap to nearest 0.5 yard (approx 9px)
-    const gridSize = PIXELS_PER_YARD / 2;
-    return {
-      x: Math.round(x / gridSize) * gridSize,
-      y: Math.round(y / gridSize) * gridSize
-    };
-  }, []);
-
-  // --- Interactions ---
-  const handleStageClick = (e: Konva.KonvaEventObject<MouseEvent>) => {
+  const handleStageInteraction = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
     if (e.target === e.target.getStage()) {
-      if (interactionMode === 'drawRoute') {
+      if (interactionMode === 'route') {
          const stage = e.target.getStage();
          const ptr = stage?.getPointerPosition();
          if (ptr) {
-            const logicalX = (ptr.x - position.x) / scale;
-            const logicalY = (ptr.y - position.y) / scale;
-            addPoint(logicalX, logicalY);
+            const screenX = (ptr.x - offsetX) / totalScale;
+            const screenY = (ptr.y - offsetY) / totalScale;
+            addPoint(screenX, screenY);
          }
-      } else {
-        setSelectedPlayerId(null);
+      } else if (e.type === 'click' || e.type === 'tap') {
+        setSelectedPlayerIds([]);
         setSelectedRouteId(null);
       }
     }
   };
 
-  const handlePlayerMove = useCallback((playerId: string, x: number, y: number) => {
-    if (!activePlay) return;
-    dispatch({
-      type: 'MOVE_PLAYER',
-      payload: { playId: activePlay.id, playerId, position: { x, y } }
-    });
-  }, [activePlay, dispatch]);
-
-  const handlePlayerClick = useCallback((playerId: string, x: number, y: number) => {
-    if (interactionMode === 'drawRoute') {
-      startRouteForPlayer(playerId, x, y);
-    } else {
-      setSelectedPlayerId(playerId);
-      setSelectedRouteId(null);
-    }
-  }, [interactionMode, startRouteForPlayer, setSelectedPlayerId, setSelectedRouteId]);
-
-  if (!activePlay) return <div className="text-white text-center p-10">No Active Play</div>;
+  if (!activePlay || screenSize.width <= 0) return <div ref={containerRef} className="w-full h-full bg-[#0F1419]" />;
 
   return (
-    <div className="relative w-full h-full">
-      <div ref={containerRef} className="w-full h-full bg-gray-900 overflow-hidden">
-        <Stage
-          ref={stageRef}
-          width={size.width}
-          height={size.height}
-          x={position.x}
-          y={position.y}
-          scaleX={scale}
-          scaleY={scale}
-          draggable={interactionMode === 'select'}
-          onWheel={handleWheel}
-          onClick={handleStageClick}
-        >
-          {/* Layer 1: Field Surface (Cached Turf) */}
-          <FieldSurfaceLayer />
-
-          {/* Layer 2: Grid Lines (Zoom Dependent) */}
-          <YardGridLayer zoom={scale} />
-
-          {/* Layer 3: Hash Marks (Variants & Zoom Dependent) */}
-          <HashMarksLayer variant={fieldHashVariant} zoom={scale} />
-
-          {/* Layer 4: Yard Numbers (Zoom Dependent) */}
-          <YardNumbersLayer zoom={scale} />
-
-          {/* Layer 5: Markers (LOS) */}
-          <Layer>
-            {/* LOS Marker */}
+    <div ref={containerRef} className="w-full h-full bg-[#0F1419] relative overflow-hidden">
+      <Stage
+        ref={stageRef}
+        width={screenSize.width}
+        height={screenSize.height}
+        onWheel={handleWheel}
+        onClick={handleStageInteraction}
+        onTap={handleStageInteraction}
+        onTouchMove={handleStageInteraction}
+      >
+        <Layer>
+          <Group scaleX={totalScale} scaleY={totalScale} x={offsetX} y={offsetY}>
+            <Rect x={0} y={0} width={CANVAS.WIDTH} height={CANVAS.HEIGHT} fill="#111811" listening={false} />
+            <YardGridLayer yardLine={activePlay.yardLine} />
+            <HashMarksLayer variant={fieldHashVariant as any} yardLine={activePlay.yardLine} />
+            <YardNumbersLayer yardLine={activePlay.yardLine} />
+            
             <Line
-              points={[0, activePlay.lineOfScrimmageY, FIELD_LOGICAL_WIDTH, activePlay.lineOfScrimmageY]}
-              stroke="#60A5FA"
-              strokeWidth={2 / scale} // Counter-scale stroke width
+              /* FIX: LOS_SCREEN_Y is accessed from CoordinateConverter namespace instead of direct export */
+              points={[0, CoordinateConverter.LOS_SCREEN_Y, CANVAS.WIDTH, CoordinateConverter.LOS_SCREEN_Y]}
+              stroke="#22D3EE"
+              strokeWidth={1 / totalScale}
               dash={[10, 5]}
-              opacity={0.8}
+              opacity={0.6}
+              listening={false}
             />
-          </Layer>
 
-          {/* Layer 6: Routes */}
-          <RoutesLayer 
-            routes={activePlay.routes}
-            selectedRouteId={selectedRouteId}
-            onRouteUpdate={handleRouteUpdate}
-            onRouteSelect={setSelectedRouteId}
-          />
+            <PreviewLayer />
+            
+            <RoutesLayer 
+              routes={activePlay.routes} 
+              players={activePlay.players}
+              selectedRouteId={selectedRouteId} 
+              onRouteUpdate={(id, points) => dispatch({ 
+                type: 'UPDATE_ROUTE', 
+                payload: { playId: activePlay.id, route: { ...activePlay.routes.find(r => r.id === id)!, points } } 
+              })} 
+              onRouteSelect={setSelectedRouteId} 
+            />
 
-          {/* Active Drawing Rubber Band */}
-          <Layer>
-            {interactionMode === 'drawRoute' && routePoints.length > 0 && (
+            <PlayersLayer
+              players={activePlay.players}
+              selectedPlayerIds={selectedPlayerIds}
+              onPlayerClick={(id, x, y, multi) => togglePlayerSelection(id, multi)}
+              onPlayerMove={handlePlayerMove}
+              onPlayerMount={handlePlayerMount}
+              isDraggable={interactionMode === 'select' && !anim.isPlaying}
+              defaultColor={defaultPlayerColor}
+            />
+
+            {interactionMode === 'route' && routePoints.length > 0 && activePlayerId && (
               <Line
-                points={routePoints.flatMap(p => [p.position.x, p.position.y])}
-                stroke={COLORS.rubberBand}
-                strokeWidth={2}
+                points={routePoints.flatMap(p => {
+                    const player = activePlay.players.find(pl => pl.id === activePlayerId);
+                    if (!player) return [];
+                    const screen = fieldToScreen(
+                        player.position.fieldX + p.relX, 
+                        player.position.fieldY + p.relY
+                    );
+                    return [screen.x, screen.y];
+                })}
+                stroke="#FFFFFF"
+                strokeWidth={2 / totalScale}
                 dash={[5, 5]}
+                opacity={0.5}
+                listening={false}
               />
             )}
-          </Layer>
-
-          {/* Layer 7: Players */}
-          <PlayersLayer 
-            players={activePlay.players}
-            selectedPlayerId={selectedPlayerId}
-            onPlayerClick={handlePlayerClick}
-            onPlayerMove={handlePlayerMove}
-            onPlayerMount={handlePlayerMount}
-            snapToGrid={snapToGrid}
-            isDraggable={interactionMode === 'select' && !anim.isPlaying}
-            usePositionColors={usePositionColors}
-            defaultColor={defaultPlayerColor}
-          />
-        </Stage>
-      </div>
-
-      {/* Animation Controls Overlay */}
+          </Group>
+        </Layer>
+      </Stage>
       {activePlay.routes.length > 0 && (
         <AnimationControls 
           isPlaying={anim.isPlaying}

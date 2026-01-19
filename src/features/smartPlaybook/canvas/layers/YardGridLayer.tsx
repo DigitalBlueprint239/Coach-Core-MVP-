@@ -1,104 +1,64 @@
 import React, { useMemo } from 'react';
-import { Layer, Line } from 'react-konva';
-import {
-  FIELD_LOGICAL_WIDTH,
-  FIELD_LENGTH_YARDS,
-  PIXELS_PER_YARD,
-  FIELD_COLORS
-} from '../constants';
+import { Group, Line, Text } from 'react-konva';
+import { CoordinateConverter, CANVAS } from '../../../../utils/CoordinateConverter';
 
 interface YardGridLayerProps {
-  zoom: number;
+  yardLine: number;
 }
 
-export const YardGridLayer: React.FC<YardGridLayerProps> = ({ zoom }) => {
-  // Memoize lines to prevent recalculation on every render unless zoom changes
-  const lines = useMemo(() => {
-    const elements = [];
-    const width = FIELD_LOGICAL_WIDTH;
-    const lengthYards = FIELD_LENGTH_YARDS;
-
-    // Major lines every 5 yards
-    for (let yard = 0; yard <= lengthYards; yard += 5) {
-      const y = yard * PIXELS_PER_YARD + 0.5; // +0.5 offset for crisp 1px rendering
-      const isTenYard = yard % 10 === 0;
+export const YardGridLayer: React.FC<YardGridLayerProps> = ({ yardLine }) => {
+  const visibleLines = useMemo(() => {
+    const lines = [];
+    // Render 20 yards above and below LOS
+    for (let offset = -20; offset <= 20; offset++) {
+      const currentYard = yardLine + offset;
+      if (currentYard < 0 || currentYard > 100) continue;
       
-      elements.push(
-        <Line
-          key={`major-${yard}`}
-          points={[0, y, width, y]}
-          stroke="#FFFFFF"
-          // Scale stroke width inversely with zoom to maintain visual thickness
-          strokeWidth={(isTenYard ? 2 : 1) / zoom}
-          opacity={isTenYard ? 0.8 : 0.5}
-          listening={false} // Performance: Disable interaction
-        />
-      );
+      // PROJECT: Convert this yard line to a screen Y coordinate
+      // In our v8 system, fieldY 0 is the LOS.
+      const fieldY = offset; 
+      const screenPos = CoordinateConverter.fieldToScreen(0, fieldY);
+      
+      lines.push({ 
+        yard: currentYard, 
+        y: screenPos.y, 
+        isMajor: currentYard % 5 === 0 
+      });
     }
-
-    return elements;
-  }, [zoom]);
-
-  const minorLines = useMemo(() => {
-    // Optimization: Don't render minor lines when zoomed out
-    if (zoom < 0.8) return null;
-
-    const elements = [];
-    const width = FIELD_LOGICAL_WIDTH;
-    const lengthYards = FIELD_LENGTH_YARDS;
-    
-    // Fade in effect for smooth transition
-    const minorOpacity = Math.min(1, (zoom - 0.8) / 0.4); // 0.8 -> 1.2 zoom range
-
-    for (let yard = 1; yard < lengthYards; yard++) {
-      if (yard % 5 === 0) continue; // Skip where major lines are
-
-      const y = yard * PIXELS_PER_YARD + 0.5;
-      elements.push(
-        <Line
-          key={`minor-${yard}`}
-          points={[0, y, width, y]}
-          stroke="#FFFFFF"
-          strokeWidth={0.5 / zoom}
-          opacity={0.3 * minorOpacity}
-          listening={false}
-        />
-      );
-    }
-    return elements;
-  }, [zoom]);
-
-  const sidelines = useMemo(() => {
-    const width = FIELD_LOGICAL_WIDTH;
-    const height = FIELD_LENGTH_YARDS * PIXELS_PER_YARD;
-    
-    return (
-      <>
-        <Line
-          key="sideline-left"
-          points={[0.5, 0, 0.5, height]}
-          stroke="#FFFFFF"
-          strokeWidth={2 / zoom}
-          opacity={0.8}
-          listening={false}
-        />
-        <Line
-          key="sideline-right"
-          points={[width - 0.5, 0, width - 0.5, height]}
-          stroke="#FFFFFF"
-          strokeWidth={2 / zoom}
-          opacity={0.8}
-          listening={false}
-        />
-      </>
-    );
-  }, [zoom]);
+    return lines;
+  }, [yardLine]);
 
   return (
-    <Layer listening={false}>
-      {lines}
-      {minorLines}
-      {sidelines}
-    </Layer>
+    <Group listening={false}>
+      {visibleLines.map(({ yard, y, isMajor }) => (
+        <Group key={yard}>
+          <Line
+            points={[0, y, CANVAS.WIDTH, y]}
+            stroke={isMajor ? 'rgba(255, 255, 255, 0.2)' : 'rgba(255, 255, 255, 0.05)'}
+            strokeWidth={isMajor ? 1 : 0.5}
+          />
+          {isMajor && (
+            <>
+              <Text
+                x={20}
+                y={y - 12}
+                text={yard <= 50 ? String(yard) : String(100 - yard)}
+                fill="rgba(255, 255, 255, 0.2)"
+                fontSize={12}
+                fontFamily="Impact, monospace"
+              />
+              <Text
+                x={CANVAS.WIDTH - 40}
+                y={y - 12}
+                text={yard <= 50 ? String(yard) : String(100 - yard)}
+                fill="rgba(255, 255, 255, 0.2)"
+                fontSize={12}
+                fontFamily="Impact, monospace"
+              />
+            </>
+          )}
+        </Group>
+      ))}
+    </Group>
   );
 };

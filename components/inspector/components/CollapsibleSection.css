@@ -1,0 +1,60 @@
+.collapsible-section {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.collapsible-section__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.collapsible-section__header:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.collapsible-section__title {
+  flex: 1;
+  text-align: left;
+}
+
+.collapsible-section__badge {
+  padding: 2px 6px;
+  font-size: 10px;
+  font-weight: 500;
+  background: var(--surface-elevated);
+  border-radius: var(--radius-full);
+  color: var(--text-muted);
+}
+
+.chevron-icon {
+  flex-shrink: 0;
+  transition: transform var(--transition-normal);
+}
+
+.chevron-icon--rotated {
+  transform: rotate(90deg);
+}
+
+.collapsible-section__content[hidden] {
+  display: none;
+}
+
+.collapsible-section__inner {
+  padding: 0 12px 12px 12px;
+}
+
+.collapsible-section--open .collapsible-section__header {
+  color: var(--text-primary);
+}

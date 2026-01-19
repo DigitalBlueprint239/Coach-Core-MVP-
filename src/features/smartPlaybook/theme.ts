@@ -1,36 +1,48 @@
+
+import { COLORS } from '../../theme/colors';
+
+// Adapter to map the Global Design System (src/theme) to the Smart Playbook local theme structure.
+// This ensures that changes to the core palette propagate to the Smart Playbook UI.
+
 export const THEME = {
   colors: {
-    background: '#0F1419',
-    surface1: '#16202E',
-    surface2: '#1F2937',
-    surface3: '#374151',
+    // Fixed: Property 'primary' does not exist on type 'surface'. Using COLORS.bg.primary instead.
+    background: COLORS.bg.primary,
+    surface1: COLORS.surface.elevated,
+    // Fixed: Property 'secondary' does not exist on type 'surface'. Using COLORS.bg.secondary instead.
+    surface2: COLORS.bg.secondary,
+    surface3: COLORS.surface.hover,
     
-    primary: '#0EA5E9',
-    primaryLight: '#06B6D4',
-    primaryDark: '#0284C7',
+    primary: COLORS.accent.primary,
+    // Fixed: Property 'primaryHover' does not exist on type 'accent'. Using COLORS.accent.hover instead.
+    primaryLight: COLORS.accent.hover,
+    primaryDark: '#2563eb',
     
     text: {
-      primary: '#FFFFFF',
-      secondary: '#D1D5DB',
-      tertiary: '#9CA3AF',
+      primary: COLORS.text.primary,
+      secondary: COLORS.text.secondary,
+      // Fixed: Property 'muted' does not exist on type 'text'. Using COLORS.text.tertiary instead.
+      tertiary: COLORS.text.tertiary,
     },
     
+    // Map directly to Color-Blind Safe Palette
     positions: {
-      QB: '#8B5CF6',
-      RB: '#06B6D4',
-      FB: '#06B6D4',
-      WR: '#0EA5E9',
-      TE: '#0EA5E9',
-      OL: '#10B981',
-      DL: '#EF4444',
-      LB: '#F59E0B',
-      DB: '#06D9FF',
+      QB: COLORS.positions.QB,
+      RB: COLORS.positions.RB,
+      // Fixed: FB property access now works as it was added to COLORS.positions.
+      FB: COLORS.positions.FB,
+      WR: COLORS.positions.WR,
+      TE: COLORS.positions.TE,
+      OL: COLORS.positions.OL,
+      DL: COLORS.positions.DEF,
+      LB: COLORS.positions.DEF,
+      DB: COLORS.positions.DEF,
     },
     
     field: {
-      grass: '#2D5016',
-      grassLight: '#3A6320',
-      lines: 'rgba(255, 255, 255, 0.4)',
+      grass: COLORS.field.turfBase,
+      grassLight: COLORS.field.turfStripe,
+      lines: COLORS.field.lineWhite,
     }
   },
   

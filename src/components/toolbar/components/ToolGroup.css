@@ -1,0 +1,32 @@
+/**
+ * ToolGroup Styles
+ * 
+ * Pill-shaped container that visually groups the primary tools.
+ * Centered in the toolbar with subtle background and shadow.
+ */
+
+.tool-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--surface-secondary);
+  border-radius: var(--radius-lg);
+  padding: 4px;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Entrance animation */
+.tool-group {
+  animation: toolGroupEnter 0.2s ease-out;
+}
+
+@keyframes toolGroupEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

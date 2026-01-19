@@ -1,57 +1,74 @@
+
 import React from "react";
-import { Group, Rect } from "react-konva";
-import { Route, RoutePoint } from "../types";
+import { Group } from "react-konva";
+import { Route, RoutePoint } from "../types/index";
 import { GeneratedRouteShape } from "./components/GeneratedRouteShape";
-import { DrawingHUD } from "./components/DrawingHUD";
+import { EditableRoute } from "./components/EditableRoute";
+import { DrawingLayer } from "./components/DrawingLayer";
 import { usePlaybookView } from "../contexts/PlaybookViewContext";
+import { useFreehandDrawing } from "./hooks/useFreehandDrawing";
+import { usePlaybookData } from "../contexts/PlaybookDataContext";
+import { CoordinateConverter } from "../utils/CoordinateConverter";
 
 type RouteLayerProps = {
   routes: Route[];
-  activeRoutePoints: RoutePoint[];
   fieldSize: { width: number; height: number };
-  onFieldClick: (x: number, y: number) => void;
-  onFieldDblClick: () => void;
+  activeRoutePoints?: RoutePoint[];
+  onFieldClick?: (x: number, y: number) => void;
+  onFieldDblClick?: () => void;
 };
 
 export const RouteLayer: React.FC<RouteLayerProps> = ({
   routes,
-  activeRoutePoints,
   fieldSize,
-  onFieldClick,
-  onFieldDblClick
 }) => {
-  const { interactionMode } = usePlaybookView();
+  const { interactionMode, selectedPlayerId, selectedRouteId } = usePlaybookView();
+  const { activePlay, dispatch } = usePlaybookData();
+  
+  const selectedPlayer = activePlay?.players.find(p => p.id === selectedPlayerId);
+  
+  // DUMB PROJECTION: Calculate screen position from Yard position only
+  const playerScreenPosition = selectedPlayer 
+    ? CoordinateConverter.fieldToScreen(selectedPlayer.position.fieldX, selectedPlayer.position.fieldY)
+    : null;
 
-  const handleClick = (e: any) => {
-    // Only capture field clicks in drawRoute mode
-    if (interactionMode !== 'drawRoute') return;
-
-    const stage = e.target.getStage();
-    const pointer = stage?.getPointerPosition();
-    if (!pointer) return;
-
-    onFieldClick(pointer.x, pointer.y);
-  };
+  const {
+    isDrawing,
+    displayPoints,
+    config,
+    startDrawing,
+    addPoint,
+    finishDrawing
+  } = useFreehandDrawing({
+    isActive: interactionMode === 'route',
+    selectedPlayerId,
+    playerPosition: playerScreenPosition,
+    onRouteComplete: (route) => {
+      if (activePlay) {
+        dispatch({ type: 'ADD_ROUTE', payload: { playId: activePlay.id, route } });
+      }
+    }
+  });
 
   return (
-    <Group
-      onClick={handleClick}
-      onDblClick={onFieldDblClick}
-    >
-      {/* Transparent Rect to capture clicks on empty field areas */}
-      {/* Only "listening" when in drawRoute mode to allow selection rectangle in future */}
-      <Rect 
-        width={fieldSize.width} 
-        height={fieldSize.height} 
-        fill="transparent" 
-        listening={interactionMode === 'drawRoute'}
-      />
+    <Group>
+      {routes.map((route) => {
+        if (selectedRouteId === route.id) {
+          return <EditableRoute key={route.id} route={route} />;
+        }
+        return <GeneratedRouteShape key={route.id} route={route} />;
+      })}
 
-      {routes.map((route) => (
-        <GeneratedRouteShape key={route.id} route={route} />
-      ))}
-      
-      <DrawingHUD points={activeRoutePoints} />
+      <DrawingLayer
+        isActive={interactionMode === 'route' && !!selectedPlayerId}
+        isDrawing={isDrawing}
+        displayPoints={displayPoints}
+        fieldSize={fieldSize}
+        config={config}
+        onDrawStart={startDrawing}
+        onDrawMove={addPoint}
+        onDrawEnd={finishDrawing}
+      />
     </Group>
   );
 };

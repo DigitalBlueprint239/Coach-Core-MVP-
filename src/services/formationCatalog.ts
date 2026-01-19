@@ -10,13 +10,13 @@ const rule = (
   stance: "on_los" | "off_los" | "backfield"
 ): AlignmentRule => ({ side, reference, offsetYards, depthYards, stance });
 
-// Standard OL: Center + Guards (1yd) + Tackles (2yd gaps approx for visual clarity)
+// Standard OL: Center + Guards (2yd) + Tackles (4yd) to ensure visual separation with 32px icons
 const BASE_OL: Record<string, AlignmentRule> = {
   C:  rule("middle", "ball", 0, 0, "on_los"),
-  LG: rule("left", "ball", 1.2, 0, "on_los"),
-  RG: rule("right", "ball", 1.2, 0, "on_los"),
-  LT: rule("left", "ball", 2.4, 0, "on_los"),
-  RT: rule("right", "ball", 2.4, 0, "on_los"),
+  LG: rule("left", "ball", 2.0, 0, "on_los"),
+  RG: rule("right", "ball", 2.0, 0, "on_los"),
+  LT: rule("left", "ball", 4.0, 0, "on_los"),
+  RT: rule("right", "ball", 4.0, 0, "on_los"),
 };
 
 // --- UNDER CENTER (Pro Style) ---
@@ -29,7 +29,7 @@ const proRight: FormationShell = {
     FB: rule("left", "ball", 1.5, 4.5, "backfield"),
     RB: rule("right", "ball", 1.5, 4.5, "backfield"),
     X:  rule("left", "numbers", 2, 0, "on_los"),
-    Y:  rule("right", "ball", 3.8, 0, "on_los"),
+    Y:  rule("right", "ball", 6.0, 0, "on_los"), // Attached TE outside RT (4.0)
     Z:  rule("right", "numbers", 2, 1, "off_los"),
   }
 };
@@ -42,7 +42,7 @@ const proLeft: FormationShell = {
     FB: rule("right", "ball", 1.5, 4.5, "backfield"),
     RB: rule("left", "ball", 1.5, 4.5, "backfield"),
     X:  rule("right", "numbers", 2, 0, "on_los"),
-    Y:  rule("left", "ball", 3.8, 0, "on_los"),
+    Y:  rule("left", "ball", 6.0, 0, "on_los"),
     Z:  rule("left", "numbers", 2, 1, "off_los"),
   }
 };
@@ -55,7 +55,7 @@ const iRight: FormationShell = {
     FB: rule("middle", "ball", 0, 3.5, "backfield"),
     RB: rule("middle", "ball", 0, 5.5, "backfield"),
     X:  rule("left", "numbers", 2, 0, "on_los"),
-    Y:  rule("right", "ball", 3.8, 0, "on_los"),
+    Y:  rule("right", "ball", 6.0, 0, "on_los"),
     Z:  rule("right", "numbers", 2, 1, "off_los"),
   }
 };
@@ -68,7 +68,7 @@ const iLeft: FormationShell = {
     FB: rule("middle", "ball", 0, 3.5, "backfield"),
     RB: rule("middle", "ball", 0, 5.5, "backfield"),
     X:  rule("right", "numbers", 2, 0, "on_los"),
-    Y:  rule("left", "ball", 3.8, 0, "on_los"),
+    Y:  rule("left", "ball", 6.0, 0, "on_los"),
     Z:  rule("left", "numbers", 2, 1, "off_los"),
   }
 };
@@ -81,7 +81,7 @@ const strongRight: FormationShell = {
     RB: rule("middle", "ball", 0, 5.5, "backfield"),
     FB: rule("right", "ball", 2, 3.5, "backfield"),
     X:  rule("left", "numbers", 2, 0, "on_los"),
-    Y:  rule("right", "ball", 3.8, 0, "on_los"),
+    Y:  rule("right", "ball", 6.0, 0, "on_los"),
     Z:  rule("right", "numbers", 2, 1, "off_los"),
   }
 };
@@ -94,7 +94,7 @@ const strongLeft: FormationShell = {
     RB: rule("middle", "ball", 0, 5.5, "backfield"),
     FB: rule("left", "ball", 2, 3.5, "backfield"),
     X:  rule("right", "numbers", 2, 0, "on_los"),
-    Y:  rule("left", "ball", 3.8, 0, "on_los"),
+    Y:  rule("left", "ball", 6.0, 0, "on_los"),
     Z:  rule("left", "numbers", 2, 1, "off_los"),
   }
 };
@@ -107,7 +107,7 @@ const weakRight: FormationShell = {
     RB: rule("middle", "ball", 0, 5.5, "backfield"),
     FB: rule("left", "ball", 2, 3.5, "backfield"),
     X:  rule("left", "numbers", 2, 0, "on_los"),
-    Y:  rule("right", "ball", 3.8, 0, "on_los"),
+    Y:  rule("right", "ball", 6.0, 0, "on_los"),
     Z:  rule("right", "numbers", 2, 1, "off_los"),
   }
 };
@@ -120,7 +120,7 @@ const weakLeft: FormationShell = {
     RB: rule("middle", "ball", 0, 5.5, "backfield"),
     FB: rule("right", "ball", 2, 3.5, "backfield"),
     X:  rule("right", "numbers", 2, 0, "on_los"),
-    Y:  rule("left", "ball", 3.8, 0, "on_los"),
+    Y:  rule("left", "ball", 6.0, 0, "on_los"),
     Z:  rule("left", "numbers", 2, 1, "off_los"),
   }
 };
@@ -132,8 +132,8 @@ const aceRight: FormationShell = {
     QB: rule("middle", "ball", 0, 1, "backfield"),
     RB: rule("middle", "ball", 0, 6, "backfield"),
     X:  rule("left", "numbers", 2, 0, "on_los"),
-    H:  rule("left", "ball", 3.8, 0, "on_los"),
-    Y:  rule("right", "ball", 3.8, 0, "on_los"),
+    H:  rule("left", "ball", 6.0, 0, "on_los"),
+    Y:  rule("right", "ball", 6.0, 0, "on_los"),
     Z:  rule("right", "numbers", 2, 1, "off_los"),
   }
 };
@@ -145,8 +145,8 @@ const aceLeft: FormationShell = {
     QB: rule("middle", "ball", 0, 1, "backfield"),
     RB: rule("middle", "ball", 0, 6, "backfield"),
     X:  rule("right", "numbers", 2, 0, "on_los"),
-    H:  rule("right", "ball", 3.8, 0, "on_los"),
-    Y:  rule("left", "ball", 3.8, 0, "on_los"),
+    H:  rule("right", "ball", 6.0, 0, "on_los"),
+    Y:  rule("left", "ball", 6.0, 0, "on_los"),
     Z:  rule("left", "numbers", 2, 1, "off_los"),
   }
 };
@@ -295,7 +295,7 @@ const pistolRight: FormationShell = {
     RB: rule("middle", "ball", 0, 6.5, "backfield"),
     X:  rule("left", "numbers", 2, 0, "on_los"),
     H:  rule("left", "hash", 2, 1, "off_los"),
-    Y:  rule("right", "ball", 3.8, 0, "on_los"),
+    Y:  rule("right", "ball", 6.0, 0, "on_los"), // Attached Right
     Z:  rule("right", "numbers", 2, 1, "off_los"),
   }
 };
@@ -308,7 +308,7 @@ const pistolLeft: FormationShell = {
     RB: rule("middle", "ball", 0, 6.5, "backfield"),
     X:  rule("right", "numbers", 2, 0, "on_los"),
     H:  rule("right", "hash", 2, 1, "off_los"),
-    Y:  rule("left", "ball", 3.8, 0, "on_los"),
+    Y:  rule("left", "ball", 6.0, 0, "on_los"),
     Z:  rule("left", "numbers", 2, 1, "off_los"),
   }
 };
@@ -321,7 +321,7 @@ const proGunRight: FormationShell = {
     FB: rule("left", "ball", 1.5, 5, "backfield"),
     RB: rule("right", "ball", 1.5, 5, "backfield"),
     X:  rule("left", "numbers", 2, 0, "on_los"),
-    Y:  rule("right", "ball", 3.8, 0, "on_los"),
+    Y:  rule("right", "ball", 6.0, 0, "on_los"),
     Z:  rule("right", "numbers", 2, 1, "off_los"),
   }
 };
@@ -334,7 +334,7 @@ const proGunLeft: FormationShell = {
     FB: rule("right", "ball", 1.5, 5, "backfield"),
     RB: rule("left", "ball", 1.5, 5, "backfield"),
     X:  rule("right", "numbers", 2, 0, "on_los"),
-    Y:  rule("left", "ball", 3.8, 0, "on_los"),
+    Y:  rule("left", "ball", 6.0, 0, "on_los"),
     Z:  rule("left", "numbers", 2, 1, "off_los"),
   }
 };

@@ -1,88 +1,58 @@
 import React, { useMemo } from 'react';
-import { Layer, Line } from 'react-konva';
-import {
-  FIELD_LOGICAL_WIDTH,
-  FIELD_LENGTH_YARDS,
-  PIXELS_PER_YARD,
-} from '../constants';
-
-// Hash mark positions (yards from sideline)
-const HASH_OFFSETS_YARDS = {
-  HS: 17.78,   // High School: 53'4"
-  NCAA: 20,    // College: 60'
-  NFL: 23.58,  // Pro: 70'9"
-};
+import { Group, Line } from 'react-konva';
+import { CoordinateConverter } from '../../../../utils/CoordinateConverter';
 
 interface HashMarksLayerProps {
-  variant?: 'HS' | 'NCAA' | 'NFL';
-  zoom: number;
+  variant: 'HS' | 'NCAA' | 'NFL';
+  yardLine: number;
 }
 
-export const HashMarksLayer: React.FC<HashMarksLayerProps> = ({ variant = 'HS', zoom }) => {
-  // Fade in at zoom >= 0.5 (research requirement)
-  if (zoom < 0.5) return null;
+const HASH_OFFSETS = {
+  HS: 17.78,
+  NCAA: 20.0,
+  NFL: 23.58
+};
 
-  // Calculate fading opacity for smooth entry
-  const opacity = Math.min(1, (zoom - 0.5) / 0.2); // Fade 0.5 -> 0.7
-
-  // Hash marks are 24 inches (2 feet) long. 2 feet = 0.666 yards.
-  const HASH_LENGTH_YARDS = 2 / 3;
-
-  const marks = useMemo(() => {
-    const elements = [];
-    const hashOffsetPx = HASH_OFFSETS_YARDS[variant] * PIXELS_PER_YARD;
-    const hashLengthPx = HASH_LENGTH_YARDS * PIXELS_PER_YARD;
+export const HashMarksLayer: React.FC<HashMarksLayerProps> = ({ variant, yardLine }) => {
+  const hashMarks = useMemo(() => {
+    const marks: React.ReactElement[] = [];
+    const offset = HASH_OFFSETS[variant] || HASH_OFFSETS.HS;
+    const halfWidth = 53.33 / 2;
     
-    // Hash X Positions
-    const leftHashX = hashOffsetPx;
-    const rightHashX = FIELD_LOGICAL_WIDTH - hashOffsetPx;
-    
-    // Scale stroke width inversely to zoom to maintain hairline appearance
-    const strokeWidth = 1 / zoom;
+    // Left and Right hash horizontal positions in Yards from center
+    const fieldX_Left = -(halfWidth - offset);
+    const fieldX_Right = (halfWidth - offset);
 
-    // Generate hashes for every yard
-    for (let yard = 1; yard < FIELD_LENGTH_YARDS; yard++) {
-      // Logic check: Even if a grid line exists, the hash mark is a distinct, brighter tick.
-      // We draw it for every yard to ensure proper alignment references.
+    // Render range around the current view
+    for (let i = -20; i <= 20; i++) {
+      const currentYard = yardLine + i;
+      if (currentYard < 0 || currentYard > 100) continue;
+
+      // In v8 system, fieldY 0 is LOS.
+      const fieldY = i; 
       
-      const y = yard * PIXELS_PER_YARD + 0.5; // +0.5 for crisp rendering
+      const posL = CoordinateConverter.fieldToScreen(fieldX_Left, fieldY);
+      const posR = CoordinateConverter.fieldToScreen(fieldX_Right, fieldY);
 
-      // Left Hash
-      elements.push(
+      marks.push(
         <Line
-          key={`hash-l-${yard}`}
-          points={[
-            leftHashX - hashLengthPx / 2, y,
-            leftHashX + hashLengthPx / 2, y
-          ]}
-          stroke="#FFFFFF"
-          strokeWidth={strokeWidth}
-          opacity={opacity * 0.8} // Slightly brighter than minor grid lines
+          key={`hl-${currentYard}`}
+          points={[posL.x - 4, posL.y, posL.x + 4, posL.y]}
+          stroke="rgba(255, 255, 255, 0.4)"
+          strokeWidth={1}
           listening={false}
-        />
-      );
-
-      // Right Hash
-      elements.push(
+        />,
         <Line
-          key={`hash-r-${yard}`}
-          points={[
-            rightHashX - hashLengthPx / 2, y,
-            rightHashX + hashLengthPx / 2, y
-          ]}
-          stroke="#FFFFFF"
-          strokeWidth={strokeWidth}
-          opacity={opacity * 0.8}
+          key={`hr-${currentYard}`}
+          points={[posR.x - 4, posR.y, posR.x + 4, posR.y]}
+          stroke="rgba(255, 255, 255, 0.4)"
+          strokeWidth={1}
           listening={false}
         />
       );
     }
-    return elements;
-  }, [variant, zoom, opacity]);
+    return marks;
+  }, [variant, yardLine]);
 
-  return (
-    <Layer listening={false}>
-      {marks}
-    </Layer>
-  );
+  return <Group listening={false}>{hashMarks}</Group>;
 };

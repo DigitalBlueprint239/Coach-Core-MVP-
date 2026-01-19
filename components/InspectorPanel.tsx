@@ -8,6 +8,7 @@ type Tab = 'Design' | 'Formation' | 'Details';
 
 export const InspectorPanel: React.FC = () => {
   const { activePlay, dispatch } = usePlaybookData();
+  // Fixed: context now exposes selectedPlayerId
   const { selectedPlayerId } = usePlaybookView();
   const [activeTab, setActiveTab] = useState<Tab>('Design');
 

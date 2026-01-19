@@ -1,13 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import gsap from 'gsap';
 import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
+import { CoordinateConverter } from '../utils/CoordinateConverter';
 
 // Register the MotionPathPlugin to enable path animation
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(MotionPathPlugin);
 }
-
-const PIXELS_PER_YARD = 1000 / 53.33; // ~18.75 px/yd
 
 export interface RouteData {
   playerId: string;
@@ -17,7 +16,6 @@ export interface RouteData {
 
 export interface UsePlayAnimationProps {
   routes: RouteData[];
-  // Generic container type to allow for Konva Group or other nodes
   playerSprites: Map<string, any>; 
   qbDropType?: '3-step' | '5-step' | '7-step';
   onFrame?: (progress: number) => void;
@@ -48,7 +46,6 @@ export const usePlayAnimation = ({
   onFrame,
   onComplete
 }: UsePlayAnimationProps): PlayAnimationControls => {
-  // State
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(true);
   const [progress, setProgress] = useState(0);
@@ -56,36 +53,28 @@ export const usePlayAnimation = ({
   const [duration, setDuration] = useState(0);
   const [speed, setSpeed] = useState(1);
 
-  // Refs
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   
-  // Initialize or Rebuild Timeline when dependencies change
   useEffect(() => {
-    // Cleanup previous timeline
     if (timelineRef.current) {
       timelineRef.current.kill();
       timelineRef.current = null;
     }
 
-    if (routes.length === 0 || playerSprites.size === 0) {
+    if (!routes || routes.length === 0 || !playerSprites || playerSprites.size === 0) {
       setDuration(0);
       return;
     }
 
-    // Create new Timeline
     const tl = gsap.timeline({
       paused: true,
       onUpdate: () => {
         if (!timelineRef.current) return;
         const prog = timelineRef.current.progress();
         const time = timelineRef.current.time();
-        
         setProgress(prog);
         setCurrentTime(time);
-        
-        if (onFrame) {
-          onFrame(prog);
-        }
+        if (onFrame) onFrame(prog);
       },
       onComplete: () => {
         setIsPlaying(false);
@@ -96,48 +85,30 @@ export const usePlayAnimation = ({
 
     let maxDuration = 0;
 
-    // Build Animations for each route
     routes.forEach(route => {
       const sprite = playerSprites.get(route.playerId);
-      if (!sprite) return;
+      if (!sprite || !route.points || route.points.length < 2) return;
 
-      // Skip routes with insufficient points
-      if (!route.points || route.points.length < 2) return;
-
-      // Calculate Duration based on Depth
-      let routeDuration = 3.0; // Default
-      
+      let routeDuration = 3.0; 
       if (route.timing) {
         routeDuration = route.timing;
       } else {
         const startPoint = route.points[0];
         const lastPoint = route.points[route.points.length - 1];
-        
-        // Vertical depth in pixels
         const depthPx = Math.abs(lastPoint.y - startPoint.y);
-        const depthYards = depthPx / PIXELS_PER_YARD;
+        const depthYards = depthPx / CoordinateConverter.PIXELS_PER_YARD_Y;
 
-        if (depthYards < 5) {
-          routeDuration = 1.5;
-        } else if (depthYards < 12) {
-          routeDuration = 2.5;
-        } else {
-          routeDuration = 3.5 + ((depthYards - 12) * 0.1); 
-        }
+        if (depthYards < 5) routeDuration = 1.5;
+        else if (depthYards < 12) routeDuration = 2.5;
+        else routeDuration = 3.5 + ((depthYards - 12) * 0.1); 
       }
 
-      if (routeDuration > maxDuration) {
-        maxDuration = routeDuration;
-      }
+      if (routeDuration > maxDuration) maxDuration = routeDuration;
 
-      // Check if sprite is a Konva node (has function-based getters/setters)
-      // Konva nodes use .x() to get and .x(val) to set
+      // Konva proxy logic
       const isKonva = typeof sprite.x === 'function' && typeof sprite.y === 'function';
-
       if (isKonva) {
-        // For Konva, we animate a proxy object and update the node in onUpdate
         const proxy = { x: sprite.x(), y: sprite.y() };
-        
         tl.to(proxy, {
           motionPath: {
             path: route.points,
@@ -153,42 +124,23 @@ export const usePlayAnimation = ({
           }
         }, 0);
       } else {
-        // Standard (Pixi/DOM) where x/y are properties
         tl.to(sprite, {
-          motionPath: {
-            path: route.points,
-            curviness: 0.5,
-            autoRotate: false, 
-            align: "self"
-          },
+          motionPath: { path: route.points, curviness: 0.5, autoRotate: false, align: "self" },
           duration: routeDuration,
           ease: "power1.inOut"
         }, 0);
       }
     });
 
-    // Apply current speed
     tl.timeScale(speed);
-
     timelineRef.current = tl;
     setDuration(maxDuration);
 
-    // Cleanup on unmount
     return () => {
-      if (timelineRef.current) {
-        timelineRef.current.kill();
-      }
+      if (timelineRef.current) timelineRef.current.kill();
     };
-  }, [routes, playerSprites, qbDropType, onFrame, onComplete]);
+  }, [routes, playerSprites, qbDropType, speed]);
 
-  // Update speed dynamically without rebuilding timeline
-  useEffect(() => {
-    if (timelineRef.current) {
-      timelineRef.current.timeScale(speed);
-    }
-  }, [speed]);
-
-  // Controls
   const play = useCallback(() => {
     if (timelineRef.current) {
       timelineRef.current.play();
@@ -207,11 +159,8 @@ export const usePlayAnimation = ({
 
   const toggle = useCallback(() => {
     if (timelineRef.current) {
-      if (timelineRef.current.paused()) {
-        play();
-      } else {
-        pause();
-      }
+      if (timelineRef.current.paused()) play();
+      else pause();
     }
   }, [play, pause]);
 
@@ -247,20 +196,5 @@ export const usePlayAnimation = ({
     setSpeed(newSpeed);
   }, []);
 
-  return {
-    isPlaying,
-    isPaused,
-    progress,
-    currentTime,
-    duration,
-    speed,
-    play,
-    pause,
-    toggle,
-    seek,
-    reset,
-    stepForward,
-    stepBackward,
-    setPlaybackSpeed
-  };
+  return { isPlaying, isPaused, progress, currentTime, duration, speed, play, pause, toggle, seek, reset, stepForward, stepBackward, setPlaybackSpeed };
 };

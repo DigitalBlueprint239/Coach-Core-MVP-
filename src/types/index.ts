@@ -1,63 +1,78 @@
-export type Position = {
+/**
+ * COACH CORE - TACTICAL TYPE SYSTEM (v9.0)
+ * All spatial data is stored in Yards. 
+ */
+
+export interface FieldPosition {
+  /** Horizontal yards from center (neg = left, pos = right, 0 = ball) */
+  fieldX: number; 
+  /** Vertical yards from Line of Scrimmage (neg = downfield, pos = backfield, 0 = LOS) */
+  fieldY: number; 
+}
+
+// Added Position for canvas-level interactions
+export interface Position {
   x: number;
   y: number;
-};
+}
 
-export type PlayerId = string;
-export type RoutePointId = string;
+export type PlayerRole = 'QB' | 'RB' | 'FB' | 'WR' | 'TE' | 'OL' | 'C' | 'DEF';
 
-export type RoutePoint = {
-  id: RoutePointId;
-  position: Position;
-};
-
-export type Route = {
+export interface RoutePoint {
   id: string;
-  playerId: PlayerId;
+  /** Yards relative to the player's starting fieldX */
+  relX: number; 
+  /** Yards relative to the player's starting fieldY */
+  relY: number; 
+}
+
+export interface Route {
+  id: string;
+  playerId: string;
   points: RoutePoint[];
   label?: string;
   color?: string;
-};
+}
 
-// Comprehensive union of all possible roles used in Formation Brain
-export type PlayerRole =
-  | 'X' | 'Z' | 'Y' | 'H' | 'S' | 'W'  // Receivers/Slots
-  | 'Q' | 'QB'                         // Quarterback (aliased)
-  | 'R' | 'RB' | 'F' | 'FB'            // Backs
-  | 'LT' | 'LG' | 'C' | 'RG' | 'RT'    // Line
-  | 'DL' | 'LB' | 'DB' | 'K' | 'P';    // Defense & Special Teams
+export interface Player {
+  id: string;
+  label: string;
+  role: PlayerRole | string;
+  side: 'offense' | 'defense';
+  /** THE SINGLE SOURCE OF TRUTH (Yards) */
+  position: FieldPosition;
+  onLine?: boolean;
+  isEligible?: boolean;
+}
 
-export type Player = {
-  id: PlayerId;
-  label: string;        // Display label (e.g. "X", "Y")
-  role: PlayerRole;     // Semantic role for logic
-  position: Position;
-  side: "offense" | "defense";
-  onLine: boolean;      // Is the player on the Line of Scrimmage?
-  isEligible: boolean;  // Is the player an eligible receiver?
-  number?: string;      // Jersey Number
-  color?: string;       // Optional override
-};
-
-export type Play = {
+export interface Play {
   id: string;
   name: string;
   formationId: string;
   players: Player[];
   routes: Route[];
-  lineOfScrimmageY: number;
-  hashPosition: 'left' | 'middle' | 'right';
+  /** Current field location (0-100) */
   yardLine: number;
-};
+  hashPosition: 'left' | 'middle' | 'right';
+  notes?: string;
 
-export type PlaybookSnapshot = {
+  // PHASE 5: SEMANTICS
+  offensiveFamilies?: string[];
+  coreConcepts?: string[];
+  tags?: string[];
+}
+
+export interface PlaybookSnapshot {
   plays: Play[];
   activePlayId: string | null;
-};
+}
 
-export type PlaybookState = {
+export interface PlaybookState {
   activePlayId: string | null;
   plays: Play[];
   history: PlaybookSnapshot[];
   future: PlaybookSnapshot[];
-};
+  version: number;
+}
+
+export type PlayerId = string;

@@ -1,8 +1,8 @@
-import { Play, PlayerId, Position, Route } from "../types";
+import { Play, Player, Route, FieldPosition, Position } from "../types";
+// Fix: Use CoordinateConverter instead of missing fieldCoordinates module
+import { CoordinateConverter } from "../utils/CoordinateConverter";
 
 export function addRouteToPlay(play: Play, route: Route): Play {
-  // Logic: For this MVP, a player can only have one active route.
-  // Remove existing route for this player before adding the new one.
   const otherRoutes = play.routes.filter(r => r.playerId !== route.playerId);
   return {
     ...play,
@@ -17,50 +17,37 @@ export function updateRouteInPlay(play: Play, route: Route): Play {
   };
 }
 
-export function removeRoutesForPlayer(play: Play, playerId: PlayerId): Play {
+export function removeRoutesForPlayer(play: Play, playerId: string): Play {
   return {
     ...play,
     routes: play.routes.filter(r => r.playerId !== playerId)
   };
 }
 
-export function movePlayerInPlay(
+/**
+ * Moves players and updates their position.
+ * Since routes are stored with relative coordinates (relX, relY),
+ * they effectively move with the player without needing point updates.
+ */
+export function movePlayersInPlay(
   play: Play,
-  playerId: PlayerId,
-  newPosition: Position
+  moves: Array<{ playerId: string; newPosition: Position }>
 ): Play {
-  const oldPlayer = play.players.find(p => p.id === playerId);
-  if (!oldPlayer) return play;
+  const updatedPlayers = play.players.map(p => {
+    const move = moves.find(m => m.playerId === p.id);
+    if (!move) return p;
 
-  // Calculate movement delta
-  const deltaX = newPosition.x - oldPlayer.position.x;
-  const deltaY = newPosition.y - oldPlayer.position.y;
-
-  // Update Player Position
-  const updatedPlayers = play.players.map((p) =>
-    p.id === playerId ? { ...p, position: newPosition } : p
-  );
-
-  // Smart feature: Move the attached route along with the player
-  const updatedRoutes = play.routes.map((r) => {
-    if (r.playerId === playerId) {
-      return {
-        ...r,
-        points: r.points.map((pt) => ({
-          ...pt,
-          position: {
-            x: pt.position.x + deltaX,
-            y: pt.position.y + deltaY
-          }
-        }))
-      };
-    }
-    return r;
+    // Fix: Convert logical canvas pixels to FieldPosition (yards) using CoordinateConverter
+    const fieldPos = CoordinateConverter.screenToField(move.newPosition.x, move.newPosition.y);
+    
+    return {
+      ...p,
+      position: fieldPos
+    } as Player;
   });
 
   return {
     ...play,
-    players: updatedPlayers,
-    routes: updatedRoutes,
+    players: updatedPlayers
   };
 }

@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { Route, RoutePoint } from "../../types";
 import { InteractionMode } from "../../contexts/PlaybookViewContext";
+// Fix: Use CoordinateConverter instead of missing fieldCoordinates module
+import { CoordinateConverter } from "../../utils/CoordinateConverter";
 
 type UseRouteInteractionParams = {
   interactionMode: InteractionMode;
@@ -13,40 +15,45 @@ export function useRouteInteraction({
 }: UseRouteInteractionParams) {
   const [activePlayerId, setActivePlayerId] = useState<string | null>(null);
   const [points, setPoints] = useState<RoutePoint[]>([]);
+  const [playerStartYards, setPlayerStartYards] = useState({ x: 0, yOffset: 0 });
 
-  // Called when clicking a player in 'drawRoute' mode
-  const startRouteForPlayer = (playerId: string, startX: number, startY: number) => {
-    if (interactionMode !== 'drawRoute') return;
+  const startRouteForPlayer = useCallback((playerId: string, playerX: number, playerY: number) => {
+    if (interactionMode !== 'route') return;
     
     setActivePlayerId(playerId);
-    // Anchor the first point exactly to the player's start position
+    setPlayerStartYards({ x: playerX, yOffset: playerY });
     setPoints([
       {
         id: "p0",
-        position: { x: startX, y: startY },
-      },
+        relX: 0,
+        relY: 0,
+      } as any,
     ]);
-  };
+  }, [interactionMode]);
 
-  // Called when clicking the field
-  const addPoint = (x: number, y: number) => {
-    if (interactionMode !== 'drawRoute') return;
-    if (!activePlayerId) return;
+  const addPoint = useCallback((logicalCanvasX: number, logicalCanvasY: number) => {
+    if (interactionMode !== 'route' || !activePlayerId) return;
+
+    // Fix: Convert clicked logical canvas pixels to Yards using CoordinateConverter
+    const clickField = CoordinateConverter.screenToField(logicalCanvasX, logicalCanvasY);
+    const startField = CoordinateConverter.screenToField(playerStartYards.x, playerStartYards.yOffset);
+
+    // Calculate delta from player start in Yards
+    const relX = clickField.fieldX - startField.fieldX;
+    const relY = clickField.fieldY - startField.fieldY;
 
     setPoints((prev) => [
       ...prev,
       {
         id: `p${prev.length}`,
-        position: { x, y },
-      },
+        relX,
+        relY,
+      } as any,
     ]);
-  };
+  }, [interactionMode, activePlayerId, playerStartYards]);
 
-  const completeRoute = () => {
-    if (interactionMode !== 'drawRoute') return;
-    
-    // Need at least start point + 1 destination
-    if (!activePlayerId || points.length < 2) {
+  const completeRoute = useCallback(() => {
+    if (interactionMode !== 'route' || !activePlayerId || points.length < 2) {
       cancelRoute();
       return;
     }
@@ -59,7 +66,7 @@ export function useRouteInteraction({
     
     onRouteComplete(route);
     cancelRoute();
-  };
+  }, [interactionMode, activePlayerId, points, onRouteComplete]);
 
   const cancelRoute = () => {
     setActivePlayerId(null);

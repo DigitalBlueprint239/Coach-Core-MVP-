@@ -1,0 +1,121 @@
+/**
+ * BottomToolbar Styles
+ * 
+ * Three-section layout with center tools and edge controls.
+ * Uses CSS Grid on desktop, flexbox stack on mobile.
+ * 
+ * Breakpoints:
+ * - Desktop (>1024px): Full three-section layout
+ * - Tablet (641-1024px): Compressed spacing
+ * - Mobile (≤640px): Tools only, full width
+ */
+
+/* =============================================================================
+   BASE LAYOUT
+   ============================================================================= */
+
+.bottom-toolbar {
+  /* Layout */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  
+  /* Sizing */
+  height: 64px;
+  padding: 8px 16px;
+  
+  /* Appearance */
+  background: var(--surface-elevated);
+  border-top: 1px solid var(--border-color);
+  
+  /* Prevent selection during interaction */
+  user-select: none;
+}
+
+/* =============================================================================
+   SECTIONS
+   ============================================================================= */
+
+.bottom-toolbar__section {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Left: Undo/Redo - fixed width */
+.bottom-toolbar__section--left {
+  flex: 0 0 auto;
+}
+
+/* Center: Tools - absolutely positioned for true center */
+.bottom-toolbar__section--center {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Right: Zoom - fixed width */
+.bottom-toolbar__section--right {
+  flex: 0 0 auto;
+}
+
+/* =============================================================================
+   RESPONSIVE BEHAVIOR
+   ============================================================================= */
+
+/* Tablet: Reduce spacing, keep all sections */
+@media (max-width: 1024px) {
+  .bottom-toolbar {
+    padding: 8px 12px;
+  }
+  
+  .bottom-toolbar__section--center {
+    position: relative;
+    left: auto;
+    transform: none;
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* Mobile: Tools only, full width */
+@media (max-width: 640px) {
+  .bottom-toolbar {
+    height: auto;
+    min-height: 72px;
+    padding: 8px;
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  /* Hide side controls on mobile */
+  .bottom-toolbar__section--left,
+  .bottom-toolbar__section--right {
+    display: none;
+  }
+  
+  .bottom-toolbar__section--center {
+    position: relative;
+    left: auto;
+    transform: none;
+    width: 100%;
+    justify-content: center;
+  }
+  
+  /* Full-width tool group */
+  .bottom-toolbar__section--center .tool-group {
+    width: 100%;
+    justify-content: space-around;
+  }
+}
+
+/* =============================================================================
+   PRINT: Hide toolbar
+   ============================================================================= */
+
+@media print {
+  .bottom-toolbar {
+    display: none;
+  }
+}

@@ -1,4 +1,3 @@
-
 import React, { useEffect } from 'react';
 
 interface Props {
@@ -27,19 +26,22 @@ const SHORTCUTS: ShortcutCategory[] = [
     ]
   },
   {
-    title: 'Tools',
+    title: 'Drawing Tools',
     items: [
-      { keys: ['V'], description: 'Select Tool' },
-      { keys: ['P'], description: 'Route (Pen) Tool' },
+      { keys: ['V'], description: 'Select / Move' },
+      { keys: ['R'], description: 'Route Tool' },
+      { keys: ['B'], description: 'Block Tool' },
       { keys: ['M'], description: 'Motion Tool' },
+      { keys: ['T'], description: 'Text Tool' },
       { keys: ['E'], description: 'Eraser Tool' },
     ]
   },
   {
-    title: 'Canvas',
+    title: 'Canvas Control',
     items: [
       { keys: ['Space', 'Drag'], description: 'Pan Canvas' },
       { keys: ['Scroll'], description: 'Zoom In/Out' },
+      { keys: ['⌘', '0'], description: 'Reset Zoom' },
       { keys: ['Delete'], description: 'Delete Selection' },
     ]
   }
@@ -60,16 +62,12 @@ export const ShortcutReferenceModal: React.FC<Props> = ({ isOpen, onClose }) => 
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
-      {/* Backdrop */}
       <div 
         className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
 
-      {/* Modal Content */}
       <div className="relative bg-[#1F2937] border border-gray-700 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        
-        {/* Header */}
         <div className="px-6 py-4 border-b border-gray-700 flex justify-between items-center bg-[#16202E]">
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <svg className="w-5 h-5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -87,7 +85,6 @@ export const ShortcutReferenceModal: React.FC<Props> = ({ isOpen, onClose }) => 
           </button>
         </div>
 
-        {/* Body */}
         <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-8 bg-[#1F2937]">
           {SHORTCUTS.map((category) => (
             <div key={category.title}>
@@ -115,7 +112,6 @@ export const ShortcutReferenceModal: React.FC<Props> = ({ isOpen, onClose }) => 
           ))}
         </div>
 
-        {/* Footer */}
         <div className="px-6 py-3 bg-[#16202E] border-t border-gray-700 text-center">
           <p className="text-[10px] text-gray-500">
             Press <span className="font-mono text-gray-400">⌘ /</span> to toggle this menu anytime

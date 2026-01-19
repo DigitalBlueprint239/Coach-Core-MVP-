@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#1a1a2e" />
+    <meta name="description" content="Coach Core - Smart Playbook" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>Coach Core MVP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      /* Base styles are now handled by src/index.css and src/theme/colors.ts */
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        background-color: #1a1a2e; /* Fallback until JS injects variables */
+        color: #ffffff;
+        overscroll-behavior-y: contain;
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.1/",
+    "react/": "https://aistudiocdn.com/react@^19.2.1/",
+    "react": "https://aistudiocdn.com/react@^19.2.1",
+    "konva": "https://aistudiocdn.com/konva@9.3.16",
+    "react-konva": "https://aistudiocdn.com/react-konva@^19.2.1",
+    "pixi.js": "https://aistudiocdn.com/pixi.js@7.3.2/dist/pixi.min.mjs",
+    "gsap": "https://aistudiocdn.com/gsap@3.12.5/index.js",
+    "gsap/MotionPathPlugin": "https://aistudiocdn.com/gsap@3.12.5/MotionPathPlugin.js",
+    "gsap/": "https://esm.sh/gsap@^3.14.1/"
+  }
+}
+</script>
+</head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

@@ -1,5 +1,8 @@
 {
-  "name": "Coach Core – DEV MODE TEST",
-  "description": "A high-performance Progressive Web App for football coaches to design plays and manage playbooks.",
-  "requestFramePermissions": []
+  "name": "Coach Core – Smart Playbook Pro",
+  "description": "The world's most advanced AI-powered football playbook design system.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera"
+  ]
 }

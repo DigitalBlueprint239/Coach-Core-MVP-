@@ -1,57 +1,47 @@
 import React from "react";
-import { Line } from "react-konva";
-import { Route } from "../../types";
-import { usePlaybookView } from "../../contexts/PlaybookViewContext";
+import { Line, Group, Circle } from "react-konva";
+import { Route, Player } from "../../types";
+import { fieldToScreen } from "../../utils/CoordinateConverter";
 
 type Props = {
   route: Route;
+  player: Player;
 };
 
-export const GeneratedRouteShape: React.FC<Props> = React.memo(({ route }) => {
-  const { selectedRouteId, interactionMode, setSelectedRouteId } = usePlaybookView();
-  const isSelected = selectedRouteId === route.id;
+export const GeneratedRouteShape: React.FC<Props> = ({ route, player }) => {
+  const points = route.points.flatMap(p => {
+    // Fix: Access x/y on position instead of fieldX/fieldY
+    const startX = player.fieldPosition?.fieldX ?? 0;
+    const startY = player.fieldPosition?.fieldY ?? 0;
+    
+    const pos = fieldToScreen(
+      startX + p.relX,
+      startY + p.relY
+    );
+    return [pos.x, pos.y];
+  });
 
-  const flatPoints = route.points.flatMap((p) => [p.position.x, p.position.y]);
-  if (flatPoints.length < 4) return null;
+  if (points.length < 4) return null;
+
+  const lastX = points[points.length - 2];
+  const lastY = points[points.length - 1];
 
   return (
-    <>
-      {/* Hit area (invisible thicker line for easier selection) */}
+    <Group>
       <Line
-        points={flatPoints}
-        stroke="transparent"
-        strokeWidth={20}
-        onMouseEnter={(e) => {
-            if (interactionMode === 'select') {
-                const container = e.target.getStage()?.container();
-                if (container) container.style.cursor = 'pointer';
-            }
-        }}
-        onMouseLeave={(e) => {
-            const container = e.target.getStage()?.container();
-            if (container) container.style.cursor = 'default';
-        }}
-        onClick={(e) => {
-          if (interactionMode === 'select') {
-            setSelectedRouteId(route.id);
-            e.cancelBubble = true;
-          }
-        }}
-      />
-      
-      {/* Visible Route Line */}
-      <Line
-        points={flatPoints}
-        stroke={isSelected ? "#22D3EE" : "#ffeb3b"} // Brand Aqua if selected, else Yellow
-        strokeWidth={isSelected ? 4 : 3}
-        shadowColor="black"
-        shadowBlur={isSelected ? 10 : 0}
-        shadowOpacity={0.5}
+        points={points}
+        stroke={route.color || "#FACC15"}
+        strokeWidth={3}
         lineCap="round"
         lineJoin="round"
         tension={0.2}
-        listening={false} // Let clicks pass to the hit area
       />
-    </>
+      <Circle
+        x={lastX}
+        y={lastY}
+        radius={5}
+        fill={route.color || "#FACC15"}
+      />
+    </Group>
   );
-});
+};

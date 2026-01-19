@@ -8,7 +8,8 @@ type Props = {
 
 export const DrawingHUD: React.FC<Props> = React.memo(({ points }) => {
   if (points.length < 1) return null;
-  const flatPoints = points.flatMap((p) => [p.position.x, p.position.y]);
+  // Fix: using relX and relY
+  const flatPoints = points.flatMap((p) => [p.relX, p.relY]);
   
   return (
     <>
@@ -23,8 +24,8 @@ export const DrawingHUD: React.FC<Props> = React.memo(({ points }) => {
       {points.map((p, i) => (
         <Circle 
             key={i} 
-            x={p.position.x} 
-            y={p.position.y} 
+            x={p.relX} 
+            y={p.relY} 
             radius={3} 
             fill="#ffffff" 
             opacity={0.8} 

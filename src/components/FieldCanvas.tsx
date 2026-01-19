@@ -1,22 +1,13 @@
-
-/**
- * @deprecated REPLACED BY src/features/smartPlaybook/canvas/PixiFieldCanvas.tsx
- * This component uses Konva and is being phased out in favor of the PixiJS engine.
- * Do not make new changes here.
- */
-
-import React, { useEffect, useRef, useState, useMemo } from "react";
+import React, { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { Stage, Layer, Rect, Line, Text } from "react-konva";
 import { usePlaybookData } from "../contexts/PlaybookDataContext";
 import { usePlaybookView } from "../contexts/PlaybookViewContext";
 import { PlayerLayer } from "../players/PlayerLayer";
 import { RouteLayer } from "../routes/RouteLayer";
-import { Route } from "../types";
+import { Route, FieldPosition } from "../types";
 import { useRouteInteraction } from "../routes/hooks/useRouteInteraction";
+import { CoordinateConverter, CANVAS, FIELD } from "../utils/CoordinateConverter";
 
-// Configuration for HS Field
-const FIELD_WIDTH_YARDS = 53.33;
-const VIEWABLE_DEPTH_YARDS = 30; // How many yards deep we show in the view
 const FIELD_GREEN_DARK = "#2D5016";
 const FIELD_GREEN_LIGHT = "#3A6320";
 const LINE_COLOR = "rgba(255,255,255,0.4)";
@@ -30,12 +21,10 @@ export const FieldCanvas: React.FC = () => {
   const { activePlay, dispatch } = usePlaybookData();
   const { interactionMode } = usePlaybookView();
 
-  // Metrics derived from size
-  const pixelsPerYard = size.width / FIELD_WIDTH_YARDS;
-  // Determine start yard line based on play (centering the play's yard line)
-  const centerYardLine = activePlay?.yardLine || 25;
-  // Calculate the top boundary yard line to render (e.g., if center is 25, show 10 to 40)
-  const startYardLine = Math.max(0, centerYardLine - (VIEWABLE_DEPTH_YARDS * 0.4)); // Bias slightly up
+  const scaleRatio = size.width / CANVAS.WIDTH;
+  const pixelsPerYard = size.width / FIELD.WIDTH_YARDS;
+  
+  const yardLine = activePlay?.yardLine || 25;
 
   const handleRouteComplete = (route: Route) => {
     if (!activePlay) return;
@@ -46,7 +35,6 @@ export const FieldCanvas: React.FC = () => {
   };
 
   const {
-    activePlayerId,
     points,
     startRouteForPlayer,
     addPoint,
@@ -70,134 +58,87 @@ export const FieldCanvas: React.FC = () => {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Compute Lines and Numbers
   const fieldMarkings = useMemo(() => {
     const lines = [];
     const numbers = [];
     const hashMarks = [];
-
-    // Calculate HS Hash offsets from sideline (in yards)
-    // HS Hashes are 53'4" (17.78 yds) from sidelines
     const HASH_OFFSET_YARDS = 17.78; 
     
-    // We render extra lines above/below to handle scroll/offset simulation
-    const renderStartYard = Math.floor(startYardLine / 5) * 5; 
-    const yardsToRender = (size.height / pixelsPerYard) + 10;
-
-    for (let y = renderStartYard; y <= renderStartYard + yardsToRender; y += 1) {
-      const pixelY = (y - startYardLine) * pixelsPerYard;
+    // Range relative to LOS for v8 logic
+    for (let offset = -20; offset <= 20; offset++) {
+      const currentYard = yardLine + offset;
+      if (currentYard < 0 || currentYard > 100) continue;
       
-      // Major lines every 5 yards
-      if (y % 5 === 0) {
-        lines.push({ y: pixelY, label: y.toString() });
-        
-        // Yard Numbers every 10 yards
-        if (y % 10 === 0 && y !== 0 && y !== 100) {
-           const numY = y > 50 ? 100 - y : y; // Football field logic: 10, 20... 50 ... 40, 30
-           // Top numbers
-           numbers.push({ x: (FIELD_WIDTH_YARDS - 4) * pixelsPerYard, y: pixelY, text: numY.toString(), rotation: 90 });
-           // Bottom numbers
-           numbers.push({ x: 4 * pixelsPerYard, y: pixelY, text: numY.toString(), rotation: -90 });
+      const screenPos = CoordinateConverter.fieldToScreen(0, offset);
+      const y = screenPos.y;
+      
+      if (currentYard % 5 === 0) {
+        lines.push({ y, label: currentYard.toString() });
+        if (currentYard % 10 === 0 && currentYard !== 0 && currentYard !== 100) {
+           const numDisplay = currentYard > 50 ? 100 - currentYard : currentYard;
+           numbers.push({ x: 4 * CoordinateConverter.PIXELS_PER_YARD_X, y, text: numDisplay.toString(), rotation: -90 });
+           numbers.push({ x: CANVAS.WIDTH - 4 * CoordinateConverter.PIXELS_PER_YARD_X, y, text: numDisplay.toString(), rotation: 90 });
         }
       } 
       
-      // Hash Marks every 1 yard
-      const hashWidth = 1 * pixelsPerYard; // 1 yard wide-ish visual
-      const leftHashX = HASH_OFFSET_YARDS * pixelsPerYard;
-      const rightHashX = (FIELD_WIDTH_YARDS - HASH_OFFSET_YARDS) * pixelsPerYard;
+      const halfWidth = FIELD.WIDTH_YARDS / 2;
+      const leftHashX = (halfWidth - HASH_OFFSET_YARDS) * -CoordinateConverter.PIXELS_PER_YARD_X + CoordinateConverter.CENTER_X;
+      const rightHashX = (halfWidth - HASH_OFFSET_YARDS) * CoordinateConverter.PIXELS_PER_YARD_X + CoordinateConverter.CENTER_X;
       
-      hashMarks.push({ x: leftHashX, y: pixelY });
-      hashMarks.push({ x: rightHashX, y: pixelY });
+      hashMarks.push({ x: leftHashX, y });
+      hashMarks.push({ x: rightHashX, y });
     }
-
     return { lines, numbers, hashMarks };
-  }, [pixelsPerYard, startYardLine, size.height]);
+  }, [yardLine]);
+
+  const handlePlayerMove = useCallback((playerId: string, position: FieldPosition) => {
+    if (!activePlay) return;
+    dispatch({
+      type: "MOVE_PLAYER",
+      payload: { playId: activePlay.id, playerId, position },
+    });
+  }, [activePlay, dispatch]);
 
   if (!activePlay) {
     return <div ref={containerRef} className="w-full h-full flex items-center justify-center text-white/50">Loading Field...</div>;
   }
 
-  // LOS Y position relative to our view window
-  const losY = ((activePlay.yardLine || 25) - startYardLine) * pixelsPerYard;
-
-  // Scale ratio: We map the logical "1000px" wide field to the actual screen width
-  const scaleRatio = size.width / 1000;
-
-  const handlePlayerMove = (playerId: string, x: number, y: number) => {
-    // FIX: The Layer is scaled by `scaleRatio`.
-    // Konva's `e.target.x()` returns the LOCAL coordinate within that scaled layer.
-    // This means `x` and `y` are ALREADY in the 1000x600 logical coordinate space.
-    // We DO NOT need to divide by scaleRatio again.
-    dispatch({
-      type: "MOVE_PLAYER",
-      payload: {
-        playId: activePlay.id,
-        playerId,
-        position: { x, y }, 
-      },
-    });
-  };
-
   return (
     <div ref={containerRef} className="w-full h-full bg-[#1e3a10] relative overflow-hidden select-none">
       <Stage width={size.width} height={size.height}>
-        {/* Field Layer - drawn dynamically based on real screen pixels */}
-        <Layer>
+        <Layer scaleX={scaleRatio} scaleY={scaleRatio}>
           <Rect
-            x={0}
-            y={0}
-            width={size.width}
-            height={size.height}
+            x={0} y={0} width={CANVAS.WIDTH} height={CANVAS.HEIGHT}
             fillLinearGradientStartPoint={{ x: 0, y: 0 }}
-            fillLinearGradientEndPoint={{ x: size.width, y: 0 }}
+            fillLinearGradientEndPoint={{ x: CANVAS.WIDTH, y: 0 }}
             fillLinearGradientColorStops={[0, FIELD_GREEN_DARK, 0.5, FIELD_GREEN_LIGHT, 1, FIELD_GREEN_DARK]}
           />
-
-          {/* Lines */}
           {fieldMarkings.lines.map((l, i) => (
-             <Line key={`l-${i}`} points={[0, l.y, size.width, l.y]} stroke={LINE_COLOR} strokeWidth={2} opacity={0.5} />
+             <Line key={`l-${i}`} points={[0, l.y, CANVAS.WIDTH, l.y]} stroke={LINE_COLOR} strokeWidth={1} opacity={0.5} />
           ))}
-
-          {/* Hash Marks */}
           {fieldMarkings.hashMarks.map((h, i) => (
              <Line key={`h-${i}`} points={[h.x - 5, h.y, h.x + 5, h.y]} stroke={LINE_COLOR} strokeWidth={1} />
           ))}
-
-          {/* Numbers */}
           {fieldMarkings.numbers.map((n, i) => (
              <Text 
-               key={`n-${i}`} 
-               x={n.x} 
-               y={n.y} 
-               text={n.text} 
-               fill={NUMBER_COLOR} 
-               fontSize={40 * (size.width/1000)} // Scale font visually
-               fontFamily="Impact, sans-serif"
-               rotation={n.rotation}
-               align="center"
-               verticalAlign="middle"
-               offsetX={10}
-               offsetY={15}
+               key={`n-${i}`} x={n.x} y={n.y} text={n.text} fill={NUMBER_COLOR} 
+               fontSize={32} fontFamily="Impact, sans-serif"
+               rotation={n.rotation} align="center" verticalAlign="middle" offsetX={10} offsetY={15}
              />
           ))}
 
-           {/* LOS */}
-           <Line
-            points={[0, losY, size.width, losY]}
+          <Line
+            points={[0, CoordinateConverter.LOS_SCREEN_Y, CANVAS.WIDTH, CoordinateConverter.LOS_SCREEN_Y]}
             stroke={LOS_COLOR}
-            strokeWidth={3}
+            strokeWidth={2}
             dash={[10, 5]}
-            shadowColor="black"
-            shadowBlur={4}
+            opacity={0.9}
           />
-        </Layer>
 
-        {/* Object Layer - Scaled to match the 1000x600 coordinate system of the data */}
-        <Layer scaleX={scaleRatio} scaleY={scaleRatio}>
           <RouteLayer
             routes={activePlay.routes}
             activeRoutePoints={points}
-            fieldSize={{ width: 1000, height: 600 / scaleRatio * scaleRatio }} // Logical size
+            fieldSize={{ width: CANVAS.WIDTH, height: CANVAS.HEIGHT }}
             onFieldClick={addPoint}
             onFieldDblClick={completeRoute}
           />

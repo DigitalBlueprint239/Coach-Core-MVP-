@@ -1,6 +1,8 @@
-import { useState } from "react";
+
+import { useState, useCallback } from "react";
 import { Route, RoutePoint } from "../../types";
 import { InteractionMode } from "../../contexts/PlaybookViewContext";
+import { CoordinateConverter } from "../../utils/CoordinateConverter";
 
 type UseRouteInteractionParams = {
   interactionMode: InteractionMode;
@@ -13,40 +15,44 @@ export function useRouteInteraction({
 }: UseRouteInteractionParams) {
   const [activePlayerId, setActivePlayerId] = useState<string | null>(null);
   const [points, setPoints] = useState<RoutePoint[]>([]);
+  const [playerStartPos, setPlayerStartPos] = useState({ x: 0, y: 0 });
 
-  // Called when clicking a player in 'drawRoute' mode
-  const startRouteForPlayer = (playerId: string, startX: number, startY: number) => {
-    if (interactionMode !== 'drawRoute') return;
+  const startRouteForPlayer = useCallback((playerId: string, playerX: number, playerY: number) => {
+    if (interactionMode !== 'route') return;
     
     setActivePlayerId(playerId);
-    // Anchor the first point exactly to the player's start position
-    setPoints([
-      {
-        id: "p0",
-        position: { x: startX, y: startY },
-      },
-    ]);
-  };
-
-  // Called when clicking the field
-  const addPoint = (x: number, y: number) => {
-    if (interactionMode !== 'drawRoute') return;
-    if (!activePlayerId) return;
-
-    setPoints((prev) => [
-      ...prev,
-      {
-        id: `p${prev.length}`,
-        position: { x, y },
-      },
-    ]);
-  };
-
-  const completeRoute = () => {
-    if (interactionMode !== 'drawRoute') return;
+    setPlayerStartPos({ x: playerX, y: playerY });
     
-    // Need at least start point + 1 destination
-    if (!activePlayerId || points.length < 2) {
+    const startPoint: RoutePoint = {
+      id: "p0",
+      relX: 0,
+      relY: 0,
+    };
+    
+    setPoints([startPoint]);
+  }, [interactionMode]);
+
+  const addPoint = useCallback((logicalCanvasX: number, logicalCanvasY: number) => {
+    if (interactionMode !== 'route' || !activePlayerId) return;
+
+    // Convert screen pointer back to field space
+    const currentField = CoordinateConverter.screenToField(logicalCanvasX, logicalCanvasY);
+    const startField = CoordinateConverter.screenToField(playerStartPos.x, playerStartPos.y);
+
+    const relX = currentField.fieldX - startField.fieldX;
+    const relY = currentField.fieldY - startField.fieldY;
+
+    const newPoint: RoutePoint = {
+      id: `p${points.length}`,
+      relX,
+      relY,
+    };
+
+    setPoints((prev) => [...prev, newPoint]);
+  }, [interactionMode, activePlayerId, playerStartPos, points.length]);
+
+  const completeRoute = useCallback(() => {
+    if (interactionMode !== 'route' || !activePlayerId || points.length < 2) {
       cancelRoute();
       return;
     }
@@ -54,12 +60,12 @@ export function useRouteInteraction({
     const route: Route = {
       id: `route-${activePlayerId}-${Date.now()}`,
       playerId: activePlayerId,
-      points,
+      points: [...points],
     };
     
     onRouteComplete(route);
     cancelRoute();
-  };
+  }, [interactionMode, activePlayerId, points, onRouteComplete]);
 
   const cancelRoute = () => {
     setActivePlayerId(null);

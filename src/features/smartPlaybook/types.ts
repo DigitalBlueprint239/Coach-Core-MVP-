@@ -1,6 +1,7 @@
 import { Player, Play } from '../../types';
 
-export type ToolType = 'select' | 'pen' | 'motion' | 'eraser' | 'undo' | 'redo' | 'zoom';
+// Updated ToolType to match new BottomToolbar ToolId
+export type ToolType = 'select' | 'route' | 'block' | 'motion' | 'text' | 'eraser';
 
 export interface EditorState {
   activeTool: ToolType;

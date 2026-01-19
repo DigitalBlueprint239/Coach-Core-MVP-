@@ -1,4 +1,5 @@
 import { Player } from '../types';
+import { CoordinateConverter } from '../utils/CoordinateConverter';
 
 export interface ValidationResult {
   isValid: boolean;
@@ -40,13 +41,12 @@ export function validateFormation(players: Player[]): ValidationResult {
     );
   }
 
-  // Rule 4: Eligibility (only end men on line are eligible)
+  // Rule 4: Eligibility
   const sortedLine = [...playersOnLine].sort(
-    (a, b) => a.position.x - b.position.x
+    (a, b) => a.position.fieldX - b.position.fieldX
   );
 
   if (sortedLine.length >= 2) {
-    // All interior line players should NOT be eligible
     for (let i = 1; i < sortedLine.length - 1; i++) {
       if (sortedLine[i].isEligible) {
         result.errors.push(
@@ -65,10 +65,6 @@ export function validateFormation(players: Player[]): ValidationResult {
 
 /**
  * Auto-corrects eligibility flags based on geometry.
- * Rules:
- * 1. Backfield players = Eligible
- * 2. End of Line players = Eligible
- * 3. Interior Line players = Ineligible
  */
 export function legalizeFormation(players: Player[]): Player[] {
   const offense = players.filter((p) => p.side === 'offense');
@@ -78,7 +74,7 @@ export function legalizeFormation(players: Player[]): Player[] {
 
   const onLine = offense
     .filter((p) => p.onLine)
-    .sort((a, b) => a.position.x - b.position.x);
+    .sort((a, b) => a.position.fieldX - b.position.fieldX);
   const backfield = offense.filter((p) => !p.onLine);
 
   const backfieldIds = new Set(backfield.map((p) => p.id));
@@ -86,16 +82,7 @@ export function legalizeFormation(players: Player[]): Player[] {
   const rightEndId = onLine.length > 1 ? onLine[onLine.length - 1].id : null;
 
   const updatedOffense = offense.map((p) => {
-    let isEligible = false;
-
-    if (backfieldIds.has(p.id)) {
-      isEligible = true;
-    }
-
-    if (p.id === leftEndId || p.id === rightEndId) {
-      isEligible = true;
-    }
-
+    let isEligible = backfieldIds.has(p.id) || p.id === leftEndId || p.id === rightEndId;
     return { ...p, isEligible };
   });
 
@@ -103,20 +90,21 @@ export function legalizeFormation(players: Player[]): Player[] {
 }
 
 /**
- * Keeps players within the visible field drawing area.
+ * Keeps players within the visible field drawing area using CoordinateConverter.
  */
 export function sanitizeCoordinates(
   players: Player[],
-  fieldWidth: number,
-  fieldHeight: number
+  _width?: number, // Ignored in favor of CoordinateConverter
+  _height?: number
 ): Player[] {
-  const PADDING = 10;
-
-  return players.map((p) => ({
-    ...p,
-    position: {
-      x: Math.max(PADDING, Math.min(fieldWidth - PADDING, p.position.x)),
-      y: Math.max(PADDING, Math.min(fieldHeight - PADDING, p.position.y)),
-    },
-  }));
+  return players.map((p) => {
+    const clamped = CoordinateConverter.clampToField(p.position.fieldX, p.position.fieldY);
+    return {
+      ...p,
+      position: {
+        fieldX: clamped.fieldX,
+        fieldY: clamped.fieldY
+      }
+    };
+  });
 }

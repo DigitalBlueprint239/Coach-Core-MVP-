@@ -3,11 +3,14 @@ import { Group, Rect } from "react-konva";
 import { Route, RoutePoint } from "../types";
 import { GeneratedRouteShape } from "./components/GeneratedRouteShape";
 import { DrawingHUD } from "./components/DrawingHUD";
+import { EditableRoute } from "../components/routes/EditableRoute";
 import { usePlaybookView } from "../contexts/PlaybookViewContext";
+import { usePlaybookData } from "../contexts/PlaybookDataContext";
+import { useFreehandDrawing } from "./hooks/useFreehandDrawing";
 
 type RouteLayerProps = {
   routes: Route[];
-  activeRoutePoints: RoutePoint[];
+  activeRoutePoints: RoutePoint[]; // No longer used as drawing state is internal to hook
   fieldSize: { width: number; height: number };
   onFieldClick: (x: number, y: number) => void;
   onFieldDblClick: () => void;
@@ -15,43 +18,84 @@ type RouteLayerProps = {
 
 export const RouteLayer: React.FC<RouteLayerProps> = ({
   routes,
-  activeRoutePoints,
   fieldSize,
-  onFieldClick,
-  onFieldDblClick
 }) => {
-  const { interactionMode } = usePlaybookView();
+  const { interactionMode, selectedRouteId, selectedPlayerId } = usePlaybookView();
+  const { activePlay, dispatch } = usePlaybookData();
 
-  const handleClick = (e: any) => {
-    // Only capture field clicks in drawRoute mode
-    if (interactionMode !== 'drawRoute') return;
+  const selectedPlayer = activePlay?.players.find(p => p.id === selectedPlayerId) || null;
 
-    const stage = e.target.getStage();
-    const pointer = stage?.getPointerPosition();
-    if (!pointer) return;
+  const handleRouteComplete = (route: Route) => {
+    if (!activePlay) return;
+    dispatch({ type: 'ADD_ROUTE', payload: { playId: activePlay.id, route } });
+  };
 
-    onFieldClick(pointer.x, pointer.y);
+  const {
+    isDrawing,
+    displayPoints,
+    startDrawing,
+    addPoint,
+    finishDrawing
+  } = useFreehandDrawing({
+    isActive: interactionMode === 'route',
+    selectedPlayer,
+    onRouteComplete: handleRouteComplete
+  });
+
+  const handleMouseDown = (e: any) => {
+    if (interactionMode !== 'route') return;
+    const pos = e.target.getStage().getPointerPosition();
+    if (pos) startDrawing();
+  };
+
+  const handleMouseMove = (e: any) => {
+    if (!isDrawing) return;
+    const pos = e.target.getStage().getPointerPosition();
+    if (pos) addPoint(pos.x, pos.y);
+  };
+
+  const handleRouteUpdate = (routeId: string, points: RoutePoint[]) => {
+    if (!activePlay) return;
+    const route = activePlay.routes.find(r => r.id === routeId);
+    if (route) {
+        dispatch({
+            type: 'UPDATE_ROUTE',
+            payload: { playId: activePlay.id, route: { ...route, points } }
+        });
+    }
   };
 
   return (
     <Group
-      onClick={handleClick}
-      onDblClick={onFieldDblClick}
+      onMouseDown={handleMouseDown}
+      onMouseMove={handleMouseMove}
+      onMouseUp={finishDrawing}
     >
-      {/* Transparent Rect to capture clicks on empty field areas */}
-      {/* Only "listening" when in drawRoute mode to allow selection rectangle in future */}
       <Rect 
         width={fieldSize.width} 
         height={fieldSize.height} 
         fill="transparent" 
-        listening={interactionMode === 'drawRoute'}
+        listening={interactionMode === 'route'}
       />
 
-      {routes.map((route) => (
-        <GeneratedRouteShape key={route.id} route={route} />
-      ))}
+      {routes.map((route) => {
+        const player = activePlay?.players.find(p => p.id === route.playerId);
+        if (!player) return null;
+
+        if (selectedRouteId === route.id) {
+            return (
+                <EditableRoute 
+                    key={route.id} 
+                    route={route} 
+                    onUpdate={(points) => handleRouteUpdate(route.id, points)} 
+                />
+            );
+        }
+        return <GeneratedRouteShape key={route.id} route={route} player={player} />;
+      })}
       
-      <DrawingHUD points={activeRoutePoints} />
+      {/* Visual feedback while drawing */}
+      <DrawingHUD points={displayPoints} playerId={selectedPlayerId} />
     </Group>
   );
 };

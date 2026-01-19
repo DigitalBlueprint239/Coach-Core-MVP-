@@ -1,0 +1,146 @@
+/**
+ * ToolbarButton Styles
+ * 
+ * Design tokens used:
+ * - --surface-hover: Button hover background
+ * - --accent-primary: Active button background
+ * - --accent-primary-hover: Active button hover
+ * - --text-primary: Primary text color
+ * - --text-secondary: Secondary/inactive text
+ * - --focus-ring: Keyboard focus indicator
+ * - --radius-md: Border radius (8px)
+ * - --transition-fast: Quick transitions (0.1s)
+ */
+
+/* =============================================================================
+   BASE BUTTON
+   ============================================================================= */
+
+.toolbar-button {
+  /* Layout */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  
+  /* Sizing - meets 44x44pt minimum touch target */
+  min-width: 56px;
+  height: 48px;
+  padding: 4px 8px;
+  
+  /* Appearance */
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  
+  /* Interaction */
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  
+  /* Animation */
+  transition: 
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+/* =============================================================================
+   STATES
+   ============================================================================= */
+
+/* Hover */
+.toolbar-button:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+/* Active/Pressed (mouse down) */
+.toolbar-button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Selected Tool */
+.toolbar-button--active {
+  background: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.toolbar-button--active:hover:not(:disabled) {
+  background: var(--accent-primary-hover);
+}
+
+/* Disabled */
+.toolbar-button:disabled,
+.toolbar-button--disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Keyboard Focus (WCAG 2.2 AA compliant) */
+.toolbar-button:focus {
+  outline: none;
+}
+
+.toolbar-button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* =============================================================================
+   VARIANTS
+   ============================================================================= */
+
+/* Icon Only - compact version for undo/redo/zoom */
+.toolbar-button--icon-only {
+  min-width: 40px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+.toolbar-button--icon-only .toolbar-button__label {
+  display: none;
+}
+
+/* =============================================================================
+   CHILD ELEMENTS
+   ============================================================================= */
+
+.toolbar-button__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+}
+
+.toolbar-button__label {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* =============================================================================
+   RESPONSIVE - Touch Devices
+   
+   Apple HIG recommends 44x44pt minimum touch targets.
+   Increase size on coarse pointer devices (touch screens).
+   ============================================================================= */
+
+@media (pointer: coarse) {
+  .toolbar-button {
+    min-width: 64px;
+    height: 52px;
+  }
+
+  .toolbar-button--icon-only {
+    min-width: 48px;
+    width: 48px;
+    height: 48px;
+  }
+}

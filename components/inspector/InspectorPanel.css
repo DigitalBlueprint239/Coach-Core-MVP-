@@ -1,0 +1,24 @@
+.inspector-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface-secondary);
+  border-left: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.inspector-panel__content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+
+.inspector-panel__content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.inspector-panel__content::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 3px;
+}

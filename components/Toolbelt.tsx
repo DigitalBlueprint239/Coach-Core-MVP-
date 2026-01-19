@@ -29,8 +29,9 @@ export const Toolbelt: React.FC = () => {
           </IconButton>
 
           <IconButton
-            active={interactionMode === 'drawRoute'}
-            onClick={() => setInteractionMode('drawRoute')}
+            // Fixed: changed 'drawRoute' to 'route'
+            active={interactionMode === 'route'}
+            onClick={() => setInteractionMode('route')}
             tooltip="Draw Route (R)"
           >
              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

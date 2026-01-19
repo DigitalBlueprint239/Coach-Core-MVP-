@@ -1,0 +1,54 @@
+/**
+ * ZoomControl Styles
+ * 
+ * Layout: [Zoom Out] [Percentage] [Zoom In]
+ * Contained in a subtle pill-shaped background.
+ */
+
+.zoom-control {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface-secondary);
+  border-radius: var(--radius-lg);
+  padding: 4px;
+}
+
+.zoom-control__display {
+  /* Sizing */
+  min-width: 54px;
+  height: 32px;
+  padding: 0 10px;
+  
+  /* Appearance */
+  background: var(--surface-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  
+  /* Typography */
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums; /* Prevents layout shift */
+  color: var(--text-primary);
+  
+  /* Interaction */
+  cursor: pointer;
+  transition: 
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.zoom-control__display:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-focus);
+}
+
+.zoom-control__display:focus {
+  outline: none;
+}
+
+.zoom-control__display:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}

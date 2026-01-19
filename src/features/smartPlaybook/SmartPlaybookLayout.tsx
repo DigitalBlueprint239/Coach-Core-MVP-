@@ -1,94 +1,153 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { THEME } from './theme';
-import { SmartToolbar } from './components/SmartToolbar';
-import { SmartInspector } from './components/SmartInspector';
-import { KonvaFieldCanvas } from './canvas/KonvaFieldCanvas'; // Updated import
-import { ToolType } from './types';
+import { InspectorPanel } from '../../components/inspector';
+import { ShortcutsModal } from '../../components/shortcuts';
+import { KonvaFieldCanvas } from './canvas/KonvaFieldCanvas';
 import { InstallListPanel } from '../../components/InstallListPanel';
+import { usePlaybookData } from '../../contexts/PlaybookDataContext';
 import { usePlaybookView } from '../../contexts/PlaybookViewContext';
-import { ShortcutReferenceModal } from '../../components/common/ShortcutReferenceModal';
 import { ConceptHUD } from './components/ConceptHUD';
+import { BottomToolbar, ZOOM_CONFIG } from '../../components/toolbar';
+import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 
 export const SmartPlaybookLayout: React.FC = () => {
-  console.log("SmartPlaybookLayout: Rendering...");
+  const { state, activePlay, dispatch } = usePlaybookData();
+  const { 
+    interactionMode, setInteractionMode, 
+    selectedPlayerId, selectedRouteId, 
+    setSelectedPlayerId, setSelectedRouteId,
+    fieldHashVariant, setFieldHashVariant
+  } = usePlaybookView();
   
-  const [activeTool, setActiveTool] = useState<ToolType>('select');
   const [showShortcuts, setShowShortcuts] = useState(false);
-  const { setInteractionMode } = usePlaybookView();
+  const [zoom, setZoom] = useState(1);
 
-  // Sync Toolbar state with Global Context
-  useEffect(() => {
-    if (activeTool === 'select') {
-        setInteractionMode('select');
-    } else if (activeTool === 'pen') {
-        setInteractionMode('drawRoute');
-    }
-  }, [activeTool, setInteractionMode]);
+  const selectedPlayer = useMemo(() => 
+    activePlay?.players?.find(p => p.id === selectedPlayerId) || null
+  , [activePlay, selectedPlayerId]);
 
-  // Global Key Listener for Shortcut Modal
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Toggle shortcuts with Cmd + / or Cmd + ? (Shift + /)
-      if ((e.metaKey || e.ctrlKey) && (e.key === '/' || e.key === '?')) {
-        e.preventDefault();
-        setShowShortcuts(prev => !prev);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  const selectedRoute = useMemo(() => 
+    activePlay?.routes?.find(r => r.id === selectedRouteId) || null
+  , [activePlay, selectedRouteId]);
+
+  const handleZoomIn = useCallback(() => setZoom(prev => Math.min(ZOOM_CONFIG.max, prev * ZOOM_CONFIG.step)), []);
+  const handleZoomOut = useCallback(() => setZoom(prev => Math.max(ZOOM_CONFIG.min, prev / ZOOM_CONFIG.step)), []);
+  const handleZoomFit = useCallback(() => setZoom(1), []);
+
+  const shortcutHandlers = useMemo(() => ({
+    onToolSelect: () => setInteractionMode('select'),
+    onToolRoute: () => setInteractionMode('route'),
+    onToolBlock: () => setInteractionMode('block'),
+    onToolMotion: () => setInteractionMode('motion'),
+    onToolText: () => setInteractionMode('text'),
+    onToolEraser: () => setInteractionMode('eraser'),
+    onUndo: () => dispatch({ type: 'UNDO' }),
+    onRedo: () => dispatch({ type: 'REDO' }),
+    onDelete: () => {
+        if (selectedRouteId && activePlay) {
+            const route = activePlay.routes.find(r => r.id === selectedRouteId);
+            if (route) {
+                dispatch({ type: 'CLEAR_PLAYER_ROUTES', payload: { playId: activePlay.id, playerId: route.playerId } });
+                setSelectedRouteId(null);
+                return;
+            }
+        }
+        if (selectedPlayerId && activePlay) {
+            dispatch({ type: 'CLEAR_PLAYER_ROUTES', payload: { playId: activePlay.id, playerId: selectedPlayerId } });
+        }
+    },
+    onZoomIn: handleZoomIn,
+    onZoomOut: handleZoomOut,
+    onZoomFit: handleZoomFit,
+    onShowShortcuts: () => setShowShortcuts(true),
+    onEscape: () => {
+      if (showShortcuts) setShowShortcuts(false);
+      else { setSelectedPlayerId(null); setSelectedRouteId(null); }
+    },
+    onPlayPause: () => {},
+    onToggleGrid: () => {},
+  }), [dispatch, selectedPlayerId, selectedRouteId, activePlay, handleZoomIn, handleZoomOut, handleZoomFit, showShortcuts, setInteractionMode, setSelectedPlayerId, setSelectedRouteId]);
+
+  useKeyboardShortcuts(shortcutHandlers);
 
   return (
-    <div 
-      className="flex w-screen h-screen overflow-hidden"
-      style={{ backgroundColor: THEME.colors.background, color: THEME.colors.text.primary }}
-    >
-      {/* Shortcut Modal */}
-      <ShortcutReferenceModal isOpen={showShortcuts} onClose={() => setShowShortcuts(false)} />
+    <div className="flex w-screen h-screen overflow-hidden" style={{ backgroundColor: THEME.colors.background, color: THEME.colors.text.primary }}>
+      <ShortcutsModal isOpen={showShortcuts} onClose={() => setShowShortcuts(false)} />
 
-      {/* Left: Legacy Install Panel (reused) */}
-      <div className="flex-shrink-0 h-full z-10">
-        <InstallListPanel />
-      </div>
+      <div className="flex-shrink-0 h-full z-10"><InstallListPanel /></div>
 
-      {/* Middle: Toolbelt + Canvas */}
-      <div className="flex flex-1 min-w-0 min-h-0">
-        {/* Toolbelt */}
-        <SmartToolbar activeTool={activeTool} onToolChange={setActiveTool} />
-        
-        {/* Canvas Area */}
+      <div className="flex flex-1 min-w-0 min-h-0 flex-col">
+        <div className="h-12 border-b border-gray-800 flex items-center px-4 justify-between flex-shrink-0" style={{ backgroundColor: THEME.colors.surface1 }}>
+            <div className="flex items-center gap-2">
+                <span className="text-sm font-bold text-gray-400">Coach Core</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-900 text-blue-200">AI PRO</span>
+            </div>
+            <button onClick={() => setShowShortcuts(true)} className="text-xs text-gray-500 hover:text-white flex items-center gap-1 transition-colors">
+              Shortcuts (⌘/)
+            </button>
+        </div>
+
         <div className="flex-1 relative bg-black flex flex-col min-w-0 min-h-0">
-            {/* Top Bar (Stub) */}
-            <div className="h-12 border-b border-gray-800 flex items-center px-4 justify-between flex-shrink-0" style={{ backgroundColor: THEME.colors.surface1 }}>
-               <div className="flex items-center gap-2">
-                 <span className="text-sm font-bold text-gray-400">Smart Playbook</span>
-                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-900 text-blue-200">BETA</span>
-               </div>
-               <div className="flex items-center gap-4">
-                  <button 
-                    onClick={() => setShowShortcuts(true)}
-                    className="text-xs text-gray-500 hover:text-white flex items-center gap-1 transition-colors"
-                  >
-                    <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    Shortcuts (⌘/)
-                  </button>
-                  <div className="text-xs text-gray-500">v2.1.0 (Konva Engine)</div>
-               </div>
-            </div>
-
-            {/* Canvas */}
-            <div className="flex-1 relative overflow-hidden min-h-0 bg-[#0F1419]">
+            <div className="flex-1 relative overflow-hidden bg-[#0F1419]">
                <ConceptHUD />
-               <KonvaFieldCanvas />
+               <KonvaFieldCanvas zoom={zoom} onZoomChange={setZoom} />
             </div>
+            <BottomToolbar 
+              activeTool={interactionMode as any} 
+              onToolChange={setInteractionMode as any} 
+              onUndo={() => dispatch({ type: 'UNDO' })} 
+              onRedo={() => dispatch({ type: 'REDO' })} 
+              canUndo={state.history.length > 0} 
+              canRedo={state.future.length > 0} 
+              zoom={zoom} 
+              onZoomIn={handleZoomIn} 
+              onZoomOut={handleZoomOut} 
+              onZoomFit={handleZoomFit} 
+            />
         </div>
       </div>
 
-      {/* Right: Inspector */}
-      <div className="flex-shrink-0 h-full z-20">
-        <SmartInspector />
+      <div className="flex-shrink-0 h-full z-20 shadow-xl border-l border-gray-800">
+        <InspectorPanel 
+          selectedPlayer={selectedPlayer}
+          selectedRoute={selectedRoute}
+          currentFormation={activePlay?.formationId || ''}
+          hashVariant={fieldHashVariant}
+          lineOfScrimmage={activePlay?.yardLine || 25}
+          onPlayerUpdate={(pid, updates) => {
+             if (!activePlay) return;
+             
+             // v8.0 Tactical System strictly handles position object for spatial data
+             if (updates.position) {
+                dispatch({
+                  type: 'MOVE_PLAYER',
+                  payload: {
+                    playId: activePlay.id,
+                    playerId: pid,
+                    position: updates.position
+                  }
+                });
+             } else {
+                dispatch({ type: 'UPDATE_PLAYER', payload: { playId: activePlay.id, playerId: pid, updates } });
+             }
+          }}
+          onRouteUpdate={(rid, u) => {
+             if (activePlay && selectedRoute) {
+               dispatch({ type: 'UPDATE_ROUTE', payload: { playId: activePlay.id, route: { ...selectedRoute, ...u } } });
+             }
+          }}
+          onFormationChange={(fid) => {
+             if (activePlay) {
+                dispatch({ type: 'APPLY_FORMATION', payload: { playId: activePlay.id, formationId: fid } });
+             }
+          }}
+          onHashVariantChange={setFieldHashVariant}
+          onLineOfScrimmageChange={(yardLine) => {
+             if (activePlay) {
+                dispatch({ type: 'SET_LOS', payload: { playId: activePlay.id, yardLine } });
+             }
+          }}
+        />
       </div>
     </div>
   );

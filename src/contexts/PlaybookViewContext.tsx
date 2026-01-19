@@ -1,80 +1,90 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useCallback } from 'react';
+import { Route } from '../types';
 
-export type InteractionMode = 'select' | 'drawRoute';
+export type InteractionMode = 'select' | 'route' | 'block' | 'motion' | 'text' | 'eraser';
 export type HashVariant = 'HS' | 'NCAA' | 'NFL';
+export type ActivePanel = 'playbook' | 'analytics' | 'install' | null;
 
 interface PlaybookViewState {
   showDefensePlayers: boolean;
   interactionMode: InteractionMode;
+  fieldHashVariant: HashVariant;
+  selectedPlayerIds: string[];
   selectedPlayerId: string | null;
   selectedRouteId: string | null;
-  fieldHashVariant: HashVariant;
-  
-  // Color Settings
+  activePanel: ActivePanel;
+  isSidebarOpen: boolean;
   usePositionColors: boolean;
   defaultPlayerColor: string;
+  previewRoute: Route | null;
   
+  // PHASE 4: VISUAL LANGUAGE
+  isChalkMode: boolean;
+  fieldLighting: number; // 0 (dark/vignette) to 1 (bright/stadium)
+
   toggleDefense: () => void;
   setInteractionMode: (mode: InteractionMode) => void;
+  setSelectedPlayerIds: (ids: string[]) => void;
   setSelectedPlayerId: (id: string | null) => void;
+  togglePlayerSelection: (id: string, multi?: boolean) => void;
   setSelectedRouteId: (id: string | null) => void;
-  selectRoute: (id: string | null) => void; // Alias for backward compatibility
+  setPreviewRoute: (route: Route | null) => void;
   setFieldHashVariant: (variant: HashVariant) => void;
-  
-  // Color Setters
   setUsePositionColors: (enabled: boolean) => void;
   setDefaultPlayerColor: (color: string) => void;
+  setActivePanel: (panel: ActivePanel) => void;
+  toggleSidebar: () => void;
+  
+  // NEW ACTIONS
+  toggleChalkMode: () => void;
+  setFieldLighting: (val: number) => void;
 }
 
 const PlaybookViewContext = createContext<PlaybookViewState | undefined>(undefined);
 
 export const PlaybookViewProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  console.log("PlaybookViewProvider: Mounting...");
-
+  const [activePanel, setActivePanel] = useState<ActivePanel>('playbook');
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [showDefensePlayers, setShowDefensePlayers] = useState(true);
   const [interactionMode, setInteractionMode] = useState<InteractionMode>('select');
-  const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
+  const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
   const [fieldHashVariant, setFieldHashVariant] = useState<HashVariant>('HS');
-  
-  // Color Defaults
+  const [previewRoute, setPreviewRoute] = useState<Route | null>(null);
   const [usePositionColors, setUsePositionColors] = useState(false);
-  const [defaultPlayerColor, setDefaultPlayerColor] = useState('#3b82f6'); // Tailwind blue-500
+  const [defaultPlayerColor, setDefaultPlayerColor] = useState('#22D3EE');
+  
+  // PHASE 4 INITIALS
+  const [isChalkMode, setIsChalkMode] = useState(false);
+  const [fieldLighting, setFieldLighting] = useState(0.7);
 
   const toggleDefense = () => setShowDefensePlayers(prev => !prev);
+  const toggleSidebar = () => setIsSidebarOpen(prev => !prev);
+  const toggleChalkMode = () => setIsChalkMode(prev => !prev);
 
-  // When switching modes, it's often good UX to clear selection
   const handleSetInteractionMode = (mode: InteractionMode) => {
-    console.log("PlaybookViewProvider: Mode changed to", mode);
     setInteractionMode(mode);
-    if (mode === 'drawRoute') {
-      setSelectedRouteId(null);
-    }
+    if (mode !== 'select') setSelectedRouteId(null);
   };
 
-  const selectRoute = (id: string | null) => setSelectedRouteId(id);
-
-  const value = { 
-    showDefensePlayers, 
-    interactionMode,
-    selectedPlayerId,
-    selectedRouteId,
-    fieldHashVariant,
-    usePositionColors,
-    defaultPlayerColor,
-    toggleDefense,
-    setInteractionMode: handleSetInteractionMode,
-    setSelectedPlayerId,
-    setSelectedRouteId,
-    selectRoute,
-    setFieldHashVariant,
-    setUsePositionColors,
-    setDefaultPlayerColor
-  };
-
-  useEffect(() => {
-    console.log("PlaybookViewProvider: Provider Initialized");
+  const togglePlayerSelection = useCallback((id: string, multi = false) => {
+    setSelectedPlayerIds(prev => {
+      if (multi) return prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id];
+      return [id];
+    });
   }, []);
+
+  const value: PlaybookViewState = { 
+    showDefensePlayers, interactionMode, fieldHashVariant, selectedPlayerIds,
+    selectedPlayerId: selectedPlayerIds[0] || null,
+    selectedRouteId, activePanel, isSidebarOpen, usePositionColors, defaultPlayerColor,
+    previewRoute, isChalkMode, fieldLighting,
+    toggleDefense, setInteractionMode: handleSetInteractionMode, setSelectedPlayerIds,
+    setSelectedPlayerId: (id) => setSelectedPlayerIds(id ? [id] : []),
+    togglePlayerSelection, setSelectedRouteId, setPreviewRoute, setFieldHashVariant,
+    setUsePositionColors, setDefaultPlayerColor, setActivePanel, toggleSidebar,
+    toggleChalkMode, setFieldLighting
+  };
 
   return (
     <PlaybookViewContext.Provider value={value}>
@@ -85,9 +95,6 @@ export const PlaybookViewProvider: React.FC<{ children: ReactNode }> = ({ childr
 
 export const usePlaybookView = () => {
   const context = useContext(PlaybookViewContext);
-  if (!context) {
-    console.error("usePlaybookView must be used within a PlaybookViewProvider");
-    throw new Error('usePlaybookView must be used within a PlaybookViewProvider');
-  }
+  if (!context) throw new Error('usePlaybookView error');
   return context;
 };
