@@ -3,6 +3,7 @@ import { PlaybookDataProvider, usePlaybookData } from './contexts/PlaybookDataCo
 import { PlaybookViewProvider } from './contexts/PlaybookViewContext';
 import { SmartPlaybookLayout } from './features/smartPlaybook/SmartPlaybookLayout';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const AppContent: React.FC = () => {
   const { dispatch } = usePlaybookData();
@@ -18,11 +19,13 @@ const AppContent: React.FC = () => {
 
 const App: React.FC = () => {
   return (
-    <PlaybookDataProvider>
-      <PlaybookViewProvider>
-        <AppContent />
-      </PlaybookViewProvider>
-    </PlaybookDataProvider>
+    <ErrorBoundary>
+      <PlaybookDataProvider>
+        <PlaybookViewProvider>
+          <AppContent />
+        </PlaybookViewProvider>
+      </PlaybookDataProvider>
+    </ErrorBoundary>
   );
 };
 
